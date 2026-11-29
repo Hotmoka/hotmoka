@@ -83,10 +83,10 @@ public class JarsTests extends AbstractMokaTestWithNode {
 		var examplesBasicDependency = Paths.get("../io-hotmoka-examples/target/io-hotmoka-examples-" + io.hotmoka.constants.Constants.HOTMOKA_VERSION + "-basicdependency.jar");
 
 		// we install basicdependency.jar first, letting the gamete pay; no libs, therefore takamakaCode will be added by default
-		var basicDependencyInstallOutput = JarsInstallOutputs.from(Moka.jarsInstall(gamete + " " + examplesBasicDependency + " --password-of-payer=" + passwordOfGamete + " --json --dir=" + dir + " --uri=ws://localhost:" + PORT));
+		var basicDependencyInstallOutput = JarsInstallOutputs.from(Moka.jarsInstall(examplesBasicDependency + " --payer " + gamete + " --password-of-payer=" + passwordOfGamete + " --json --dir=" + dir + " --uri=ws://localhost:" + PORT));
 
 		// then we install basic.jar, letting the gamete pay; we provide basicdependency.jar as dependency
-		var basicInstallOutput = JarsInstallOutputs.from(Moka.jarsInstall(gamete + " " + examplesBasic + " --password-of-payer=" + passwordOfGamete + " --libs=" + basicDependencyInstallOutput.getTransaction() + " --json --dir=" + dir + " --uri=ws://localhost:" + PORT));
+		var basicInstallOutput = JarsInstallOutputs.from(Moka.jarsInstall(examplesBasic + " --payer " + gamete + " --password-of-payer=" + passwordOfGamete + " --libs=" + basicDependencyInstallOutput.getTransaction() + " --json --dir=" + dir + " --uri=ws://localhost:" + PORT));
 
 		// the jar has been actually installed
 		assertTrue(basicInstallOutput.getJar().isPresent());
@@ -96,12 +96,27 @@ public class JarsTests extends AbstractMokaTestWithNode {
 	}
 
 	@Test
+	@DisplayName("[moka jars install] the installation of a jar with --init in an already initialized node fails")
+	public void installJarWithInitFailsIfNodeAlreadyInitialized() throws Exception {
+		var takamakaCode = Maven.resolver().resolve("io.hotmoka:io-takamaka-code:" + Constants.TAKAMAKA_VERSION).withoutTransitivity().asSingleFile().toPath();
+
+		// we install the takamaka Code jar
+		var takamakaCodeInstallOutput = JarsInstallOutputs.from(Moka.jarsInstall(takamakaCode + " --init --set-as-takamaka-code --json --uri=ws://localhost:" + PORT));
+
+		// the jar has not been actually installed
+		assertTrue(takamakaCodeInstallOutput.getJar().isEmpty());
+
+		// there has been an error
+		assertTrue(takamakaCodeInstallOutput.getErrorMessage().get().contains("already initialized node"));
+	}
+
+	@Test
 	@DisplayName("[moka jars install] the installation of a jar missing a dependency throws a TransactionException")
 	public void installJarFailsIfDependencyIsMissingErrors() throws Exception {
 		var examplesBasic = Paths.get("../io-hotmoka-examples/target/io-hotmoka-examples-" + io.hotmoka.constants.Constants.HOTMOKA_VERSION + "-basic.jar");
 
 		// we try to install basic.jar, letting the gamete pay; we do not provide basicdependency.jar as dependency, therefore this will fail
-		var basicInstallOutput = JarsInstallOutputs.from(Moka.jarsInstall(gamete + " " + examplesBasic + " --password-of-payer=" + passwordOfGamete + " --json --dir=" + dir + " --uri=ws://localhost:" + PORT));
+		var basicInstallOutput = JarsInstallOutputs.from(Moka.jarsInstall(examplesBasic + " --payer=" + gamete + " --password-of-payer=" + passwordOfGamete + " --json --dir=" + dir + " --uri=ws://localhost:" + PORT));
 		assertTrue(basicInstallOutput.getErrorMessage().isPresent() && basicInstallOutput.getErrorMessage().get().startsWith(UnknownTypeException.class.getName()));
 	}
 
@@ -111,7 +126,7 @@ public class JarsTests extends AbstractMokaTestWithNode {
 		var illegalJar = Paths.get("../io-hotmoka-examples/target/io-hotmoka-examples-" + io.hotmoka.constants.Constants.HOTMOKA_VERSION + "-illegalcalltofromcontract1.jar");
 
 		// we try to install basic.jar, letting the gamete pay; we do not provide basicdependency.jar as dependency, therefore this will fail
-		var illegalJarInstallOutput = JarsInstallOutputs.from(Moka.jarsInstall(gamete + " " + illegalJar + " --password-of-payer=" + passwordOfGamete + " --json --dir=" + dir + " --uri=ws://localhost:" + PORT));
+		var illegalJarInstallOutput = JarsInstallOutputs.from(Moka.jarsInstall(illegalJar + " --payer=" + gamete + " --password-of-payer=" + passwordOfGamete + " --json --dir=" + dir + " --uri=ws://localhost:" + PORT));
 		assertTrue(illegalJarInstallOutput.getErrorMessage().isPresent() && illegalJarInstallOutput.getErrorMessage().get().startsWith(VerificationException.class.getName()));
 	}
 }

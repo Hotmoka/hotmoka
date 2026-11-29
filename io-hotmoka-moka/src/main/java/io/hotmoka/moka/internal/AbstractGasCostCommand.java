@@ -175,7 +175,7 @@ public abstract class AbstractGasCostCommand extends AbstractMokaRpcCommand {
 		public String toString() {
 			var sb = new StringBuilder();
 
-			errorMessage.ifPresent(m -> sb.append("The transaction failed with message " + m + "\n"));
+			errorMessage.ifPresent(m -> sb.append("The transaction failed with message: \"" + m + "\"\n"));
 
 			toString(sb);
 

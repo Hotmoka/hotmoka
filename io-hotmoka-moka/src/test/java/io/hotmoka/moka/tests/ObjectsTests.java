@@ -54,7 +54,7 @@ public class ObjectsTests extends AbstractMokaTestWithNode {
 		StorageReference account = accountsCreateOutput.getAccount().get();
 		// install the jar for TicTacToe contract
 		var ticTacToeJar = Paths.get("../io-hotmoka-examples/target/io-hotmoka-examples-" + io.hotmoka.constants.Constants.HOTMOKA_VERSION + "-tictactoe.jar");
-		var jarsInstallOutput = JarsInstallOutputs.from(Moka.jarsInstall(account + " " + ticTacToeJar + " --dir=" + dir + " --json --password-of-payer=" + passwordOfNewAccount + " --uri=ws://localhost:" + PORT));
+		var jarsInstallOutput = JarsInstallOutputs.from(Moka.jarsInstall(ticTacToeJar + " --payer=" + account + " --dir=" + dir + " --json --password-of-payer=" + passwordOfNewAccount + " --uri=ws://localhost:" + PORT));
 		// create a TicTacToe object, letting the new account pay for it
 		var objectsCreateOutput = ObjectsCreateOutputs.from(Moka.objectsCreate(account + " io.hotmoka.examples.tictactoe.TicTacToe --password-of-payer=" + passwordOfNewAccount + " --classpath=" + jarsInstallOutput.getJar().get() + " --json --dir=" + dir + " --uri=ws://localhost:" + PORT));
 
@@ -86,7 +86,7 @@ public class ObjectsTests extends AbstractMokaTestWithNode {
 		StorageReference account = accountsCreateOutput.getAccount().get();
 		// install the jar for TicTacToe contract
 		var ticTacToeJar = Paths.get("../io-hotmoka-examples/target/io-hotmoka-examples-" + io.hotmoka.constants.Constants.HOTMOKA_VERSION + "-tictactoe.jar");
-		var jarsInstallOutput = JarsInstallOutputs.from(Moka.jarsInstall(account + " " + ticTacToeJar + " --dir=" + dir + " --json --password-of-payer=" + passwordOfNewAccount + " --uri=ws://localhost:" + PORT));
+		var jarsInstallOutput = JarsInstallOutputs.from(Moka.jarsInstall(ticTacToeJar + " --payer=" + account + " --dir=" + dir + " --json --password-of-payer=" + passwordOfNewAccount + " --uri=ws://localhost:" + PORT));
 		// create a TicTacToe object, letting the new account pay for it
 		var objectsCreateOutput = ObjectsCreateOutputs.from(Moka.objectsCreate(account + " io.hotmoka.examples.tictactoe.TicTacToe --password-of-payer=" + passwordOfNewAccount + " --classpath=" + jarsInstallOutput.getJar().get() + " --json --dir=" + dir + " --uri=ws://localhost:" + PORT));
 		var ticTacToe = objectsCreateOutput.getObject().get();

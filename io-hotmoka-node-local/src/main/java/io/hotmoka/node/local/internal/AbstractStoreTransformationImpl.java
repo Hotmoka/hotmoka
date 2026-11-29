@@ -40,12 +40,14 @@ import io.hotmoka.node.api.TransactionRejectedException;
 import io.hotmoka.node.api.UnknownReferenceException;
 import io.hotmoka.node.api.nodes.ConsensusConfig;
 import io.hotmoka.node.api.requests.InitializationTransactionRequest;
+import io.hotmoka.node.api.requests.JarStoreInitialTransactionRequest;
 import io.hotmoka.node.api.requests.NonInitialTransactionRequest;
 import io.hotmoka.node.api.requests.SystemTransactionRequest;
 import io.hotmoka.node.api.requests.TransactionRequest;
 import io.hotmoka.node.api.responses.FailedTransactionResponse;
 import io.hotmoka.node.api.responses.GameteCreationTransactionResponse;
 import io.hotmoka.node.api.responses.InitializationTransactionResponse;
+import io.hotmoka.node.api.responses.JarStoreInitialTransactionResponse;
 import io.hotmoka.node.api.responses.NonInitialTransactionResponse;
 import io.hotmoka.node.api.responses.TransactionResponse;
 import io.hotmoka.node.api.responses.TransactionResponseWithEvents;
@@ -607,6 +609,16 @@ public abstract class AbstractStoreTransformationImpl<N extends AbstractLocalNod
 	
 			if (response instanceof GameteCreationTransactionResponse gctr)
 				LOGGER.info(reference + ": " + gctr.getGamete() + " created as gamete");
+			else if (response instanceof JarStoreInitialTransactionResponse) {
+				if (request instanceof JarStoreInitialTransactionRequest jsitr) {
+					if (jsitr.jarShouldBeSetAsTakamakaCode()) {
+						// the same jar store transaction is the reference of the installed jar
+						setTakamakaCode(reference, reference);
+					}
+				}
+				else
+					throw new LocalNodeException("Trying to install an initial jar with a request of class " + request.getClass().getSimpleName());
+			}
 		}
 		else if (response instanceof InitializationTransactionResponse) {
 			if (request instanceof InitializationTransactionRequest itr) {

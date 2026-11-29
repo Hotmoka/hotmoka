@@ -44,6 +44,7 @@ import io.hotmoka.node.api.ClosedNodeException;
 import io.hotmoka.node.api.TransactionException;
 import io.hotmoka.node.api.TransactionRejectedException;
 import io.hotmoka.node.api.UninitializedNodeException;
+import io.hotmoka.node.api.requests.JarStoreInitialTransactionRequest;
 import io.hotmoka.node.api.requests.JarStoreTransactionRequest;
 import io.hotmoka.node.api.requests.SignedTransactionRequest;
 import io.hotmoka.node.api.transactions.TransactionReference;
@@ -59,11 +60,11 @@ import picocli.CommandLine.Parameters;
 	showDefaultValues = true)
 public class Install extends AbstractGasCostCommand {
 
-	@Parameters(description = "the storage reference of the account that pays for installing the jar", converter = StorageReferenceOptionConverter.class)
-	private StorageReference payer;
-
 	@Parameters(description = "the path of the jar to install")
 	private Path jar;
+
+	@Option(names = "--payer", paramLabel = "<storage reference>", description = "the storage reference of the account that pays for installing the jar; this is not used if --init is added", converter = StorageReferenceOptionConverter.class)
+	private StorageReference payer;
 
 	@Option(names = "--dir", paramLabel = "<path>", description = "the directory where the key pair of the payer can be found", defaultValue = "")
 	private Path dir;
@@ -71,15 +72,44 @@ public class Install extends AbstractGasCostCommand {
 	@Option(names = "--password-of-payer", description = "the password of the key pair of the payer account", interactive = true, defaultValue = "")
     private char[] passwordOfPayer;
 
-	@Option(names = "--libs", paramLabel = "<transaction references>", description = "the already installed dependencies of the jar; use --libs repeatedly to include more dependencies; if missing, takamakaCode will be used", converter = TransactionReferenceOptionConverter.class)
+	@Option(names = "--libs", paramLabel = "<transaction references>", description = "the already installed dependencies of the jar; use --libs repeatedly to include more dependencies; if missing, takamakaCode will be used unles --init is used", converter = TransactionReferenceOptionConverter.class)
 	private List<TransactionReference> libs;
+
+	@Option(names = "--init", description = "verify the jar as during the initialization of the node and install it in the node without a payer and without the takamakaCode dependency; this normally fails, since the node is already initialized, but specific consensus rules migt allow this operation")
+	private boolean init;
+
+	@Option(names = "--set-as-takamaka-code", description = "set the install jar as Takamaka code of the node; this can only be used together with --init")
+	private boolean setAsTakamakaCode;
 
 	@Option(names = "--yes", description = "assume yes when asked for confirmation; this is implied if --json is used")
 	private boolean yes;
 
 	@Override
 	protected void body(RemoteNode remote) throws TimeoutException, InterruptedException, CommandException, UninitializedNodeException, ClosedNodeException, MisbehavingNodeException, UnexpectedCodeException {
-		String passwordOfPayerAsString = new String(passwordOfPayer);
+		if (init)
+			bodyIfInit(remote);
+		else
+			bodyIfNotInit(remote);
+	}
+
+	private void bodyIfInit(RemoteNode remote) throws TimeoutException, InterruptedException, CommandException, UninitializedNodeException, ClosedNodeException, MisbehavingNodeException, UnexpectedCodeException {
+		if (post())
+			throw new CommandException("post is not allowed with --init");
+
+		byte[] bytesOfJar = readBytesOfJar();
+		TransactionReference[] dependencies = computeDependencies(remote);
+		var request = mkRequestIfInit(bytesOfJar, dependencies);
+		report(executeRequest(remote, request), JarsInstallOutputs.Encoder::new);
+	}
+
+	private void bodyIfNotInit(RemoteNode remote) throws TimeoutException, InterruptedException, CommandException, UninitializedNodeException, ClosedNodeException, MisbehavingNodeException, UnexpectedCodeException {
+		if (payer == null)
+			throw new CommandException("The payer must be specified with --payer when --init is not used");
+		
+		if (setAsTakamakaCode)
+			throw new CommandException("The jasr can be set as Takamaka code only if --init is used");
+
+		var passwordOfPayerAsString = new String(passwordOfPayer);
 
 		try {
 			String chainId = remote.getConfig().getChainId();
@@ -146,6 +176,30 @@ public class Install extends AbstractGasCostCommand {
 		return new Output(transaction, jar, gasCost, errorMessage);
 	}
 
+	private Output executeRequest(RemoteNode remote, JarStoreInitialTransactionRequest request) throws CommandException, ClosedNodeException, TimeoutException, InterruptedException {
+		TransactionReference transaction = computeTransaction(request);
+		Optional<TransactionReference> jar = Optional.empty();
+		Optional<GasCost> gasCost = Optional.empty();
+		Optional<String> errorMessage = Optional.empty();
+
+		try {
+			if (!json())
+				System.out.print("Adding transaction " + asTransactionReference(transaction) + "... ");
+
+			jar = Optional.of(remote.addJarStoreInitialTransaction(request));
+			if (!json())
+				System.out.println("done.");
+		}
+		catch (TransactionRejectedException e) {
+			if (!json())
+				System.out.println("rejected.");
+
+			errorMessage = Optional.of(e.getMessage());
+		}
+
+		return new Output(transaction, jar, gasCost, errorMessage);
+	}
+
 	private JarStoreTransactionRequest mkRequest(String chainId, byte[] bytes, TransactionReference[] dependencies,
 			Signer<SignedTransactionRequest<?>> signer, TransactionReference classpath, BigInteger gasLimit,
 			BigInteger gasPrice, BigInteger nonce) throws CommandException {
@@ -168,6 +222,10 @@ public class Install extends AbstractGasCostCommand {
 		}
 	}
 
+	private JarStoreInitialTransactionRequest mkRequestIfInit(byte[] bytes, TransactionReference[] dependencies) {
+		return TransactionRequests.jarStoreInitial(setAsTakamakaCode, bytes, dependencies);
+	}
+
 	private BigInteger gasLimitHeuristic(byte[] bytes, SignatureAlgorithm signatureOfPayer) {
 		return _500_000.add(gasForTransactionWhosePayerHasSignature(signatureOfPayer)).add(BigInteger.valueOf(200).multiply(BigInteger.valueOf(bytes.length)));
 	}
@@ -175,6 +233,8 @@ public class Install extends AbstractGasCostCommand {
 	private TransactionReference[] computeDependencies(RemoteNode remote) throws TimeoutException, InterruptedException, CommandException {
 		if (libs != null && !libs.isEmpty())
 			return libs.stream().distinct().toArray(TransactionReference[]::new);
+		else if (init)
+			return new TransactionReference[0];
 		else {
 			try {
 				return new TransactionReference[] { remote.getTakamakaCode() };

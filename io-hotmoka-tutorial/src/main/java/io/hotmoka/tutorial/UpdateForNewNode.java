@@ -485,9 +485,9 @@ public class UpdateForNewNode {
 			var output14 = Moka.keysBind(tempDir.resolve("anonymous.pem") + " --password=kiwis --uri=" + mokamintServer + " --output-dir=" + tempDir + " --timeout=" + TIMEOUT);
 			createOutputFile("moka_keys_bind_anonymous", "Enter value for --password (the password of the key pair): kiwis\n" + output14);
 			
-			createCommandFile("moka_jars_install", "moka jars install " + account1 + " io-hotmoka-tutorial-examples-family/target/io-hotmoka-tutorial-examples-family-" + HOTMOKA_VERSION + ".jar --yes --password-of-payer --uri=" + mokamintServer);
+			createCommandFile("moka_jars_install", "moka jars install io-hotmoka-tutorial-examples-family/target/io-hotmoka-tutorial-examples-family-" + HOTMOKA_VERSION + ".jar --payer=" + account1 + " --yes --password-of-payer --uri=" + mokamintServer);
 			Path jar = HOME.resolve(".m2/repository/io/hotmoka/io-hotmoka-tutorial-examples-family/" + HOTMOKA_VERSION + "/io-hotmoka-tutorial-examples-family-" + HOTMOKA_VERSION + ".jar");
-			var output15 = JarsInstallOutputs.from(Moka.jarsInstall(account1 + " " + jar + " --password-of-payer=chocolate --dir=" + tempDir + " --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT));
+			var output15 = JarsInstallOutputs.from(Moka.jarsInstall(jar + " --payer=" + account1 + " --password-of-payer=chocolate --dir=" + tempDir + " --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT));
 			createOutputFile("moka_jars_install", "Enter value for --password-of-payer (the password of the key pair of the payer account): chocolate\n" + output15);
 			TransactionReference familyAddress = output15.getJar().get();
 			report("familyAddress", familyAddress);
@@ -506,9 +506,9 @@ public class UpdateForNewNode {
 			var output16 = Moka.objectsCreate(account1 + " io.hotmoka.tutorial.examples.family.Person Einstein 14 4 1879 null null --classpath=" + familyAddress + " --uri=" + mokamintServer + " --timeout=" + TIMEOUT + " --dir=" + tempDir + " --yes --password-of-payer=chocolate");
 			createOutputFile("moka_objects_create_person_failed", "Enter value for --password-of-payer (the password of the key pair of the payer account): chocolate\nDo you really want to call constructor\n  public ...Person(java.lang.String,int,int,int,...Person,...Person)\n  spending up to 1000000 gas units at the price of 1 pana per unit (that is, up to 1000000 panas) [Y/N] Y\n" + output16);
 		
-			createCommandFile("moka_jars_install_2", "cd io-takamaka-code-examples-family\nmvn clean install\ncd ..\nmoka jars install " + account1 + " io-hotmoka-tutorial-examples-family/target/io-hotmoka-tutorial-examples-family-" + HOTMOKA_VERSION + ".jar --yes --password-of-payer --uri=" + mokamintServer);
+			createCommandFile("moka_jars_install_2", "cd io-takamaka-code-examples-family\nmvn clean install\ncd ..\nmoka jars install io-hotmoka-tutorial-examples-family/target/io-hotmoka-tutorial-examples-family-" + HOTMOKA_VERSION + ".jar --payer=" + account1 + " --yes --password-of-payer --uri=" + mokamintServer);
 			Path jar2 = HOME.resolve(".m2/repository/io/hotmoka/io-hotmoka-tutorial-examples-family_storage/" + HOTMOKA_VERSION + "/io-hotmoka-tutorial-examples-family_storage-" + HOTMOKA_VERSION + ".jar");
-			var output17 = JarsInstallOutputs.from(Moka.jarsInstall(account1 + " " + jar2 + " --password-of-payer=chocolate --dir=" + tempDir + " --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT));
+			var output17 = JarsInstallOutputs.from(Moka.jarsInstall(jar2 + " --payer=" + account1 + " --password-of-payer=chocolate --dir=" + tempDir + " --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT));
 			createOutputFile("moka_jars_install_2", "Enter value for --password-of-payer (the password of the key pair of the payer account): chocolate\n" + output17);
 			TransactionReference family2Address = output17.getJar().get();
 			report("familyTwoAddress", family2Address);
@@ -537,9 +537,9 @@ public class UpdateForNewNode {
 			var output19 = Moka.objectsCall(account1 + " io.hotmoka.tutorial.examples.family.Person toString --uri=" + mokamintServer + " --timeout=" + TIMEOUT + " --dir=" + tempDir + " --yes --password-of-payer=chocolate --receiver=" + person2Object);
 			createOutputFile("moka_objects_call_toString", output19);
 		
-			createCommandFile("moka_jars_install_3", "cd io-takamaka-code-examples-family\nmvn clean install\ncd ..\nmoka jars install " + account1 + " io-hotmoka-tutorial-examples-family/target/io-hotmoka-tutorial-examples-family-" + HOTMOKA_VERSION + ".jar --yes --password-of-payer --uri=" + mokamintServer);
+			createCommandFile("moka_jars_install_3", "cd io-takamaka-code-examples-family\nmvn clean install\ncd ..\nmoka jars install io-hotmoka-tutorial-examples-family/target/io-hotmoka-tutorial-examples-family-" + HOTMOKA_VERSION + ".jar --payer=" + account1 + " --yes --password-of-payer --uri=" + mokamintServer);
 			Path jar3 = HOME.resolve(".m2/repository/io/hotmoka/io-hotmoka-tutorial-examples-family_exported/" + HOTMOKA_VERSION + "/io-hotmoka-tutorial-examples-family_exported-" + HOTMOKA_VERSION + ".jar");
-			var output20 = JarsInstallOutputs.from(Moka.jarsInstall(account1 + " " + jar3 + " --password-of-payer=chocolate --dir=" + tempDir + " --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT));
+			var output20 = JarsInstallOutputs.from(Moka.jarsInstall(jar3 + " --payer=" + account1 + " --password-of-payer=chocolate --dir=" + tempDir + " --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT));
 			createOutputFile("moka_jars_install_3", "Enter value for --password-of-payer (the password of the key pair of the payer account): chocolate\n" + output20);
 			TransactionReference familyExportedAddress = output20.getJar().get();
 			report("familyExportedAddress", familyExportedAddress);
@@ -561,9 +561,9 @@ public class UpdateForNewNode {
 			String runFamilyExportedMain = run(() -> FamilyExported.main(new String[] { mokamintServer.toString(), tempDir.toString(), account1.toString(), "chocolate" }));
 			createOutputFile("mvn_exec_family_exported", runFamilyExportedMain);
 		
-			createCommandFile("moka_jars_install_gradual_ponzi", "cd io-takamaka-code-examples-ponzi\nmvn clean install\ncd ..\nmoka jars install " + account1 + " io-hotmoka-tutorial-examples-ponzi/target/io-hotmoka-tutorial-examples-ponzi-" + HOTMOKA_VERSION + ".jar --yes --password-of-payer --uri=" + mokamintServer);
+			createCommandFile("moka_jars_install_gradual_ponzi", "cd io-takamaka-code-examples-ponzi\nmvn clean install\ncd ..\nmoka jars install io-hotmoka-tutorial-examples-ponzi/target/io-hotmoka-tutorial-examples-ponzi-" + HOTMOKA_VERSION + ".jar --payer=" + account1 + " --yes --password-of-payer --uri=" + mokamintServer);
 			Path jar4 = HOME.resolve(".m2/repository/io/hotmoka/io-hotmoka-tutorial-examples-ponzi_gradual/" + HOTMOKA_VERSION + "/io-hotmoka-tutorial-examples-ponzi_gradual-" + HOTMOKA_VERSION + ".jar");
-			var output23 = JarsInstallOutputs.from(Moka.jarsInstall(account1 + " " + jar4 + " --password-of-payer=chocolate --dir=" + tempDir + " --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT));
+			var output23 = JarsInstallOutputs.from(Moka.jarsInstall(jar4 + " --payer=" + account1 + " --password-of-payer=chocolate --dir=" + tempDir + " --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT));
 			createOutputFile("moka_jars_install_gradual_ponzi", "Enter value for --password-of-payer (the password of the key pair of the payer account): chocolate\n" + output23);
 			TransactionReference gradualPonziAddress = output23.getJar().get();
 			report("gradualPonziAddress", gradualPonziAddress);
@@ -621,9 +621,9 @@ public class UpdateForNewNode {
 			createCommandFile("moka_objects_show_investors", "moka objects show " + investorsObject + " --uri " + mokamintServer);
 			createOutputFile("moka_objects_show_investors", mokaObjectShowGradualPonziInvestorsOutput);
 		
-			createCommandFile("moka_jars_install_tictactoe_revised", "cd io-takamaka-code-examples-tictactoe\nmvn clean install\ncd ..\nmoka jars install " + account1 + " io-hotmoka-tutorial-examples-tictactoe/target/io-hotmoka-tutorial-examples-tictactoe-" + HOTMOKA_VERSION + ".jar --yes --password-of-payer --uri=" + mokamintServer);
+			createCommandFile("moka_jars_install_tictactoe_revised", "cd io-takamaka-code-examples-tictactoe\nmvn clean install\ncd ..\nmoka jars install io-hotmoka-tutorial-examples-tictactoe/target/io-hotmoka-tutorial-examples-tictactoe-" + HOTMOKA_VERSION + ".jar --payer=" + account1 + " --yes --password-of-payer --uri=" + mokamintServer);
 			Path jar5 = HOME.resolve(".m2/repository/io/hotmoka/io-hotmoka-tutorial-examples-tictactoe_revised/" + HOTMOKA_VERSION + "/io-hotmoka-tutorial-examples-tictactoe_revised-" + HOTMOKA_VERSION + ".jar");
-			var output32 = JarsInstallOutputs.from(Moka.jarsInstall(account1 + " " + jar5 + " --password-of-payer=chocolate --dir=" + tempDir + " --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT));
+			var output32 = JarsInstallOutputs.from(Moka.jarsInstall(jar5 + " --payer=" + account1 + " --password-of-payer=chocolate --dir=" + tempDir + " --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT));
 			createOutputFile("moka_jars_install_tictactoe_revised", "Enter value for --password-of-payer (the password of the key pair of the payer account): chocolate\n" + output32);
 			TransactionReference ticTacToeAddress = output32.getJar().get();
 			report("ticTacToeAddress", ticTacToeAddress);
@@ -679,9 +679,9 @@ public class UpdateForNewNode {
 			var output44 = Moka.objectsCall(account2 + " io.hotmoka.tutorial.examples.tictactoe.TicTacToe play 0 2 3 --uri=" + mokamintServer + " --timeout=" + TIMEOUT + " --dir=" + tempDir + " --yes --password-of-payer=orange --receiver=" + ticTacToeObject);
 			createOutputFile("moka_objects_call_tictactoe_play_6", "Enter value for --password-of-payer (the password of the key pair of the payer account): orange\n" + output44);
 
-			createCommandFile("moka_jars_install_erc20", "cd io-takamaka-code-examples-erc20\nmvn clean install\ncd ..\nmoka jars install " + account1 + " io-hotmoka-tutorial-examples-erc20/target/io-hotmoka-tutorial-examples-erc20-" + HOTMOKA_VERSION + ".jar --yes --password-of-payer --uri=" + mokamintServer);
+			createCommandFile("moka_jars_install_erc20", "cd io-takamaka-code-examples-erc20\nmvn clean install\ncd ..\nmoka jars install io-hotmoka-tutorial-examples-erc20/target/io-hotmoka-tutorial-examples-erc20-" + HOTMOKA_VERSION + ".jar --payer=" + account1 + " --yes --password-of-payer --uri=" + mokamintServer);
 			Path jar6 = HOME.resolve(".m2/repository/io/hotmoka/io-hotmoka-tutorial-examples-erc20/" + HOTMOKA_VERSION + "/io-hotmoka-tutorial-examples-erc20-" + HOTMOKA_VERSION + ".jar");
-			var output45 = JarsInstallOutputs.from(Moka.jarsInstall(account1 + " " + jar6 + " --password-of-payer=chocolate --dir=" + tempDir + " --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT));
+			var output45 = JarsInstallOutputs.from(Moka.jarsInstall(jar6 + " --payer=" + account1 + " --password-of-payer=chocolate --dir=" + tempDir + " --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT));
 			createOutputFile("moka_jars_install_erc20", "Enter value for --password-of-payer (the password of the key pair of the payer account): chocolate\n" + output45);
 			TransactionReference erc20Address = output45.getJar().get();
 			report("ercTwentyAddress", erc20Address);
@@ -763,7 +763,7 @@ public class UpdateForNewNode {
 			do {
 				System.out.println("I wait one minute since the previous command might have increased the gas cost too much");
 				Thread.sleep(60_000L);
-				output9 = JarsInstallOutputs.from(Moka.jarsInstall(account9 + " " + jar + " --password-of-payer=quantum1 --dir=" + tempDir + " --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT));
+				output9 = JarsInstallOutputs.from(Moka.jarsInstall(jar + " --payer=" + account9 + " --password-of-payer=quantum1 --dir=" + tempDir + " --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT));
 				if (output9.getJar().isEmpty())
 					System.out.println(output9);
 			}
