@@ -209,19 +209,19 @@ public abstract class StorageTypes {
 	public final static ClassType EOA_ED25519 = ClassTypeImpl.EOA_ED25519;
 
 	/**
-	 * The frequently used class type for {@code io.takamaka.code.lang.ExternallyOwnedAccountEHA256DSA}.
+	 * The frequently used class type for {@code io.takamaka.code.lang.ExternallyOwnedAccountSHA256DSA}.
 	 */
 	public final static ClassType EOA_SHA256DSA = ClassTypeImpl.EOA_SHA256DSA;
 
 	/**
-	 * The frequently used class type for {@code io.takamaka.code.lang.ExternallyOwnedAccountQTESLA1}.
+	 * The frequently used class type for {@code io.takamaka.code.lang.ExternallyOwnedAccountSLHDSA}.
 	 */
-	public final static ClassType EOA_QTESLA1 = ClassTypeImpl.EOA_QTESLA1;
+	public final static ClassType EOA_SLHDSA = ClassTypeImpl.EOA_SLHDSA;
 
 	/**
-	 * The frequently used class type for {@code io.takamaka.code.lang.ExternallyOwnedAccountQTESLA3}.
+	 * The frequently used class type for {@code io.takamaka.code.lang.ExternallyOwnedAccountMLDSA44}.
 	 */
-	public final static ClassType EOA_QTESLA3 = ClassTypeImpl.EOA_QTESLA3;
+	public final static ClassType EOA_MLDSA44 = ClassTypeImpl.EOA_MLDSA44;
 
 	/**
 	 * The frequently used class type for {@code io.takamaka.code.lang.Contract}.

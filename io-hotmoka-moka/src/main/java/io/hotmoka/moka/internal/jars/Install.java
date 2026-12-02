@@ -75,10 +75,10 @@ public class Install extends AbstractGasCostCommand {
 	@Option(names = "--libs", paramLabel = "<transaction references>", description = "the already installed dependencies of the jar; use --libs repeatedly to include more dependencies; if missing, takamakaCode will be used unles --init is used", converter = TransactionReferenceOptionConverter.class)
 	private List<TransactionReference> libs;
 
-	@Option(names = "--init", description = "verify the jar as during the initialization of the node and install it in the node without a payer and without the takamakaCode dependency; this normally fails, since the node is already initialized, but specific consensus rules migt allow this operation")
+	@Option(names = "--init", description = "verify the jar as during the initialization of a node and install it in the node without a payer and without the takamakaCode dependency; this normally fails, since the node is already initialized, but specific consensus rules migt allow this operation")
 	private boolean init;
 
-	@Option(names = "--set-as-takamaka-code", description = "set the install jar as Takamaka code of the node; this can only be used together with --init")
+	@Option(names = "--set-as-takamaka-code", description = "set the installed jar as Takamaka code of the node; this can only be used together with --init")
 	private boolean setAsTakamakaCode;
 
 	@Option(names = "--yes", description = "assume yes when asked for confirmation; this is implied if --json is used")

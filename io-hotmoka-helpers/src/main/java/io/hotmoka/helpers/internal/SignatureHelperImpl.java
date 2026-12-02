@@ -56,10 +56,10 @@ public class SignatureHelperImpl implements SignatureHelper {
 			return SignatureAlgorithms.ed25519();
 		else if (classOfTag.equals(StorageTypes.EOA_SHA256DSA))
 			return SignatureAlgorithms.sha256dsa();
-		else if (classOfTag.equals(StorageTypes.EOA_QTESLA1))
-			return SignatureAlgorithms.qtesla1();
-		else if (classOfTag.equals(StorageTypes.EOA_QTESLA3))
-			return SignatureAlgorithms.qtesla3();
+		else if (classOfTag.equals(StorageTypes.EOA_SLHDSA))
+			return SignatureAlgorithms.slhdsa();
+		else if (classOfTag.equals(StorageTypes.EOA_MLDSA44))
+			return SignatureAlgorithms.mldsa44();
 		else if (classOfTag.equals(StorageTypes.EOA) || classOfTag.equals(StorageTypes.GAMETE))
 			return node.getConfig().getSignatureForRequests();
 
@@ -78,10 +78,10 @@ public class SignatureHelperImpl implements SignatureHelper {
 			return SignatureAlgorithms.ed25519();
 		else if (classLoader.getAccountSHA256DSA().isAssignableFrom(clazz))
 			return SignatureAlgorithms.sha256dsa();
-		else if (classLoader.getAccountQTESLA1().isAssignableFrom(clazz))
-			return SignatureAlgorithms.qtesla1();
-		else if (classLoader.getAccountQTESLA3().isAssignableFrom(clazz))
-			return SignatureAlgorithms.qtesla3();
+		else if (classLoader.getAccountSLHDSA().isAssignableFrom(clazz))
+			return SignatureAlgorithms.slhdsa();
+		else if (classLoader.getAccountMLDSA44().isAssignableFrom(clazz))
+			return SignatureAlgorithms.mldsa44();
 		else
 			return node.getConfig().getSignatureForRequests();
 	}

@@ -77,8 +77,8 @@ public final class ClassTypeImpl extends AbstractStorageType implements ClassTyp
 		case Constants.EOA_NAME: return EOA;
 		case Constants.EOA_ED25519_NAME: return EOA_ED25519;
 		case Constants.EOA_SHA256DSA_NAME: return EOA_SHA256DSA;
-		case Constants.EOA_QTESLA1_NAME: return EOA_QTESLA1;
-		case Constants.EOA_QTESLA3_NAME: return EOA_QTESLA3;
+		case Constants.EOA_MLDSA44_NAME: return EOA_MLDSA44;
+		case Constants.EOA_SLHDSA_NAME: return EOA_SLHDSA;
 		case Constants.CONTRACT_NAME: return CONTRACT;
 		case Constants.GAMETE_NAME: return GAMETE;
 		case Constants.ACCOUNT_NAME: return ACCOUNT;
@@ -376,19 +376,19 @@ public final class ClassTypeImpl extends AbstractStorageType implements ClassTyp
 	public final static ClassType EOA_ED25519 = new ClassTypeImpl(Constants.EOA_ED25519_NAME, IllegalArgumentException::new);
 
 	/**
-	 * The frequently used class type for {@link io.takamaka.code.lang.ExternallyOwnedAccountEHA256DSA}.
+	 * The frequently used class type for {@link io.takamaka.code.lang.ExternallyOwnedAccountSHA256DSA}.
 	 */
 	public final static ClassType EOA_SHA256DSA = new ClassTypeImpl(Constants.EOA_SHA256DSA_NAME, IllegalArgumentException::new);
 
 	/**
-	 * The frequently used class type for {@link io.takamaka.code.lang.ExternallyOwnedAccountQTESLA1}.
+	 * The frequently used class type for {@link io.takamaka.code.lang.ExternallyOwnedAccountSLHDSA}.
 	 */
-	public final static ClassType EOA_QTESLA1 = new ClassTypeImpl(Constants.EOA_QTESLA1_NAME, IllegalArgumentException::new);
+	public final static ClassType EOA_SLHDSA = new ClassTypeImpl(Constants.EOA_SLHDSA_NAME, IllegalArgumentException::new);
 
 	/**
-	 * The frequently used class type for {@link io.takamaka.code.lang.ExternallyOwnedAccountQTESLA3}.
+	 * The frequently used class type for {@link io.takamaka.code.lang.ExternallyOwnedAccountMLDSA44}.
 	 */
-	public final static ClassType EOA_QTESLA3 = new ClassTypeImpl(Constants.EOA_QTESLA3_NAME, IllegalArgumentException::new);
+	public final static ClassType EOA_MLDSA44 = new ClassTypeImpl(Constants.EOA_MLDSA44_NAME, IllegalArgumentException::new);
 
 	/**
 	 * The frequently used class type for {@link io.takamaka.code.lang.Contract}.

@@ -444,10 +444,10 @@ public abstract class NonInitialResponseBuilderImpl<Request extends NonInitialTr
 					return SignatureAlgorithms.ed25519();
 				else if (classLoader.getAccountSHA256DSA().isAssignableFrom(clazz))
 					return SignatureAlgorithms.sha256dsa();
-				else if (classLoader.getAccountQTESLA1().isAssignableFrom(clazz))
-					return SignatureAlgorithms.qtesla1();
-				else if (classLoader.getAccountQTESLA3().isAssignableFrom(clazz))
-					return SignatureAlgorithms.qtesla3();
+				else if (classLoader.getAccountSLHDSA().isAssignableFrom(clazz))
+					return SignatureAlgorithms.slhdsa();
+				else if (classLoader.getAccountMLDSA44().isAssignableFrom(clazz))
+					return SignatureAlgorithms.mldsa44();
 				else
 					return consensus.getSignatureForRequests();
 			}

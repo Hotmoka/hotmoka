@@ -72,14 +72,14 @@ public class TakamakaClassLoaderImpl implements TakamakaClassLoader {
 	public final Class<?> accountSHA256DSA;
 
 	/**
-	 * The class token of the interface of the accounts that sign transactions with the qtesla-p-I algorithm.
+	 * The class token of the interface of the accounts that sign transactions with the MLDSA44 algorithm.
 	 */
-	public final Class<?> accountQTESLA1;
+	public final Class<?> accountMLDSA44;
 
 	/**
-	 * The class token of the interface of the accounts that sign transactions with the qtesla-p-III algorithm.
+	 * The class token of the interface of the accounts that sign transactions with the SLHDSA algorithm.
 	 */
-	public final Class<?> accountQTESLA3;
+	public final Class<?> accountSLHDSA;
 
 	/**
 	 * The class token of the interface of the accounts that sign transactions with the ed25519 algorithm.
@@ -167,17 +167,17 @@ public class TakamakaClassLoaderImpl implements TakamakaClassLoader {
 		}
 
 		try {
-			this.accountQTESLA1 = loadClass(Constants.ACCOUNT_QTESLA1_NAME);
+			this.accountSLHDSA = loadClass(Constants.ACCOUNT_SLHDSA_NAME);
 		}
 		catch (ClassNotFoundException e) {
-			throw new UnknownTypeException(Constants.ACCOUNT_QTESLA1_NAME);
+			throw new UnknownTypeException(Constants.ACCOUNT_SLHDSA_NAME);
 		}
 
 		try {
-			this.accountQTESLA3 = loadClass(Constants.ACCOUNT_QTESLA3_NAME);
+			this.accountMLDSA44 = loadClass(Constants.ACCOUNT_MLDSA44_NAME);
 		}
 		catch (ClassNotFoundException e) {
-			throw new UnknownTypeException(Constants.ACCOUNT_QTESLA3_NAME);
+			throw new UnknownTypeException(Constants.ACCOUNT_MLDSA44_NAME);
 		}
 
 		try {
@@ -314,13 +314,13 @@ public class TakamakaClassLoaderImpl implements TakamakaClassLoader {
 	}
 
 	@Override
-	public final Class<?> getAccountQTESLA1() {
-		return accountQTESLA1;
+	public final Class<?> getAccountMLDSA44() {
+		return accountMLDSA44;
 	}
 
 	@Override
-	public Class<?> getAccountQTESLA3() {
-		return accountQTESLA3;
+	public Class<?> getAccountSLHDSA() {
+		return accountSLHDSA;
 	}
 
 	@Override

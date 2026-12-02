@@ -21,13 +21,13 @@ import java.util.Optional;
 import java.util.concurrent.TimeoutException;
 
 import io.hotmoka.cli.CommandException;
+import io.hotmoka.crypto.SignatureAlgorithms;
 import io.hotmoka.crypto.api.SignatureAlgorithm;
 import io.hotmoka.crypto.cli.converters.SignatureOptionConverter;
 import io.hotmoka.moka.AccountsCreateOutputs;
 import io.hotmoka.moka.api.GasCost;
 import io.hotmoka.moka.api.accounts.AccountsCreateOutput;
 import io.hotmoka.moka.internal.AbstractAccountCreation;
-import io.hotmoka.moka.internal.AbstractAccountCreation.AbstractAccountCreationOutput;
 import io.hotmoka.moka.internal.json.AccountsCreateOutputJson;
 import io.hotmoka.node.MethodSignatures;
 import io.hotmoka.node.StorageTypes;
@@ -44,7 +44,7 @@ import picocli.CommandLine.Option;
 @Command(name = "create", header = "Create a new account object.", showDefaultValues = true)
 public class Create extends AbstractAccountCreation<Create.Output> {
 
-	@Option(names = "--signature", description = "the signature algorithm of the new account (ed25519, sha256dsa, qtesla1, qtesla3); if missing, the default request signature of the node will be used", converter = SignatureOptionConverter.class)
+	@Option(names = "--signature", description = "the signature algorithm of the new account (" + SignatureAlgorithms.NAMES + "); if missing, the default request signature of the node will be used", converter = SignatureOptionConverter.class)
 	private SignatureAlgorithm signature;
 
 	@Override

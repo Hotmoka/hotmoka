@@ -680,13 +680,13 @@ public final class EngineClassLoaderImpl implements EngineClassLoader {
 	}
 
 	@Override
-	public Class<?> getAccountQTESLA1() {
-		return parent.getAccountQTESLA1();
+	public Class<?> getAccountMLDSA44() {
+		return parent.getAccountMLDSA44();
 	}
 
 	@Override
-	public Class<?> getAccountQTESLA3() {
-		return parent.getAccountQTESLA3();
+	public Class<?> getAccountSLHDSA() {
+		return parent.getAccountSLHDSA();
 	}
 
 	@Override

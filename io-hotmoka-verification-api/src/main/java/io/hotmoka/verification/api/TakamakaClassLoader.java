@@ -143,19 +143,19 @@ public interface TakamakaClassLoader extends WhiteListingClassLoader {
 
 	/**
 	 * Yields the class token of the interface for accounts
-	 * that use the qtesla-p-I algorithm for signing transactions.
+	 * that use the MLDSA44 algorithm for signing transactions.
 	 * 
 	 * @return the class token
 	 */
-	Class<?> getAccountQTESLA1();
+	Class<?> getAccountMLDSA44();
 
 	/**
 	 * Yields the class token of the interface for accounts
-	 * that use the qtesla-p-III algorithm for signing transactions.
+	 * that use the SLHDSA algorithm for signing transactions.
 	 * 
 	 * @return the class token
 	 */
-	Class<?> getAccountQTESLA3();
+	Class<?> getAccountSLHDSA();
 
 	/**
 	 * Yields the class token of the interface for accounts

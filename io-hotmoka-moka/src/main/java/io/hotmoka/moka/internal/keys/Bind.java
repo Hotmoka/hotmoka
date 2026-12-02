@@ -27,6 +27,7 @@ import java.util.concurrent.TimeoutException;
 import io.hotmoka.cli.CommandException;
 import io.hotmoka.crypto.Base64;
 import io.hotmoka.crypto.Entropies;
+import io.hotmoka.crypto.SignatureAlgorithms;
 import io.hotmoka.crypto.api.SignatureAlgorithm;
 import io.hotmoka.crypto.cli.converters.SignatureOptionConverter;
 import io.hotmoka.exceptions.Objects;
@@ -70,7 +71,7 @@ public class Bind extends AbstractMokaRpcCommand {
 	@Option(names = "--password", description = "the password of the key pair", interactive = true, defaultValue = "")
     private char[] password;
 
-	@Option(names = "--signature", description = "the signature algorithm for the key pair (ed25519, sha256dsa, qtesla1, qtesla3)", converter = SignatureOptionConverter.class, defaultValue = "ed25519")
+	@Option(names = "--signature", description = "the signature algorithm for the key pair (" + SignatureAlgorithms.NAMES + ")", converter = SignatureOptionConverter.class, defaultValue = "ed25519")
 	private SignatureAlgorithm signature;
 
 	@Override

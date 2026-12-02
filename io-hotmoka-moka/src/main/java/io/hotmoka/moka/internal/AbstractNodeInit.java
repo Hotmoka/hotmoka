@@ -26,6 +26,7 @@ import java.security.spec.InvalidKeySpecException;
 import io.hotmoka.cli.CommandException;
 import io.hotmoka.crypto.Base58;
 import io.hotmoka.crypto.Base58ConversionException;
+import io.hotmoka.crypto.SignatureAlgorithms;
 import io.hotmoka.crypto.api.SignatureAlgorithm;
 import io.hotmoka.crypto.cli.converters.SignatureOptionConverter;
 import io.hotmoka.exceptions.Objects;
@@ -57,7 +58,7 @@ public abstract class AbstractNodeInit extends AbstractMokaCommand {
 	@Option(names = "--chain-id", description = "the chain identifier of the network")
 	private String chainId;
 
-	@Option(names = "--signature", description = "the default signature algorithm to use for signing the requests to the node (ed25519, sha256dsa, qtesla1, qtesla3)", converter = SignatureOptionConverter.class)
+	@Option(names = "--signature", description = "the default signature algorithm to use for signing the requests to the node (" + SignatureAlgorithms.NAMES + ")", converter = SignatureOptionConverter.class)
 	private SignatureAlgorithm signature;
 	
 	@Option(names = "--open-unsigned-faucet", description = "open the unsigned faucet of the gamete") 
