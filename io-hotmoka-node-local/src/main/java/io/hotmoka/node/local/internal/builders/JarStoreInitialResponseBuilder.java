@@ -16,8 +16,13 @@ limitations under the License.
 
 package io.hotmoka.node.local.internal.builders;
 
+import java.security.NoSuchAlgorithmException;
+import java.util.function.Function;
 import java.util.logging.Level;
+import java.util.logging.Logger;
 
+import io.hotmoka.crypto.HashingAlgorithms;
+import io.hotmoka.crypto.Hex;
 import io.hotmoka.instrumentation.InstrumentedJars;
 import io.hotmoka.node.TransactionResponses;
 import io.hotmoka.node.api.TransactionRejectedException;
@@ -27,6 +32,7 @@ import io.hotmoka.node.api.transactions.TransactionReference;
 import io.hotmoka.node.local.AbstractInitialResponseBuilder;
 import io.hotmoka.node.local.HotmokaTransactionException;
 import io.hotmoka.node.local.IllegalJarException;
+import io.hotmoka.node.local.LocalNodeException;
 import io.hotmoka.node.local.UnknownTypeException;
 import io.hotmoka.node.local.VerificationException;
 import io.hotmoka.node.local.api.ClassLoaderCreationException;
@@ -56,12 +62,21 @@ public class JarStoreInitialResponseBuilder extends AbstractInitialResponseBuild
 		return new EngineClassLoaderImpl(request.getJar(), request.getDependencies(), environment, consensus);
 	}
 
+	private final static Logger LOGGER = Logger.getLogger(JarStoreInitialResponseBuilder.class.getName());
+
 	@Override
 	public ResponseCreation<JarStoreInitialTransactionResponse> getResponseCreation() throws TransactionRejectedException, InterruptedException {
 		return new ResponseCreator() {
 
 			@Override
 			protected JarStoreInitialTransactionResponse body() throws TransactionRejectedException {
+				try {
+					LOGGER.info("[jar store initial]" + Hex.toHexString(HashingAlgorithms.sha256().getHasher(Function.identity()).hash(request.getJar())));
+				}
+				catch (NoSuchAlgorithmException e) {
+					throw new LocalNodeException(e);
+				}
+
 				checkConsistency();
 
 				try {

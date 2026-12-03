@@ -735,12 +735,10 @@ public class UpdateForNewNode {
 			createOutputFile("moka_objects_show_account8", Moka.objectsShow(account8 + " --uri " + mokamintServer));
 
 			var output5 = Moka.keysCreate("--name account9.pem --output-dir=" + tempDir + " --password=quantum1 --signature=mldsa44");
-			createCommandFile("moka_keys_create_account9", "moka keys create --name=account9.pem --password --signature=quantum1");
+			createCommandFile("moka_keys_create_account9", "moka keys create --name=account9.pem --password --signature=quantum1 --signature=mldsa44");
 			createOutputFile("moka_keys_create_account9", "Enter value for --password (the password that will be needed later to use the key pair): quantum1\n" + output5);
 		
-			String accountsCreate = Moka.accountsCreate("faucet 1000000000000 " + tempDir.resolve("account9.pem") + " --dir=" + tempDir + " --output-dir=" + tempDir + " --signature=mldsa44 --password=quantum1 --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT);
-			System.out.println(accountsCreate);
-			var output6 = AccountsCreateOutputs.from(accountsCreate);
+			var output6 = AccountsCreateOutputs.from(Moka.accountsCreate("faucet 1000000000000 " + tempDir.resolve("account9.pem") + " --dir=" + tempDir + " --output-dir=" + tempDir + " --signature=mldsa44 --password=quantum1 --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT));
 			createCommandFile("moka_accounts_create_account9", "moka accounts create faucet 1000000000000 account9.pem --password --signature=mldsa44 --yes --uri " + mokamintServer);
 			createOutputFile("moka_accounts_create_account9", "Enter value for --password (the password of the key pair): quantum1\n" + output6);
 			StorageReference account9 = output6.getAccount().get();
@@ -748,11 +746,11 @@ public class UpdateForNewNode {
 			reportShort("accountNine", account9);
 
 			var output7 = Moka.keysCreate("--name account10.pem --output-dir=" + tempDir + " --password=quantum3 --signature=slhdsa");
-			createCommandFile("moka_keys_create_account10", "moka keys create --name=account10.pem --password --signature=quantum3");
+			createCommandFile("moka_keys_create_account10", "moka keys create --name=account10.pem --password=quantum3 --signature=slhdsa");
 			createOutputFile("moka_keys_create_account10", "Enter value for --password (the password that will be needed later to use the key pair): quantum3\n" + output7);
 		
-			var output8 = AccountsCreateOutputs.from(Moka.accountsCreate(account9 + " 100000 " + tempDir.resolve("account10.pem") + " --dir=" + tempDir + " --output-dir=" + tempDir + " --signature=mlhdsa --password=quantum3 --password-of-payer=quantum1 --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT));
-			createCommandFile("moka_accounts_create_account10", "moka accounts create " + account9 + " 100000 account10.pem --password --password-of-payer --signature=mlhdsa --yes --uri " + mokamintServer);
+			var output8 = AccountsCreateOutputs.from(Moka.accountsCreate(account9 + " 100000 " + tempDir.resolve("account10.pem") + " --dir=" + tempDir + " --output-dir=" + tempDir + " --signature=mldsa44 --password=quantum3 --password-of-payer=quantum1 --uri=" + mokamintServer + " --json --timeout=" + TIMEOUT));
+			createCommandFile("moka_accounts_create_account10", "moka accounts create " + account9 + " 100000 account10.pem --password --password-of-payer --signature=mldsa44 --yes --uri " + mokamintServer);
 			createOutputFile("moka_accounts_create_account10", "Enter value for --password (the password of the key pair): quantum3\nEnter value for --password-of-payer (the password of the payer): quantum1\n" + output8);
 			StorageReference account10 = output8.getAccount().get();
 			report("accountTen", account10);
