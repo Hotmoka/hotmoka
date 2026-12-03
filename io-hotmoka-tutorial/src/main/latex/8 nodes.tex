@@ -1150,11 +1150,11 @@ var consensus = TendermintConsensusConfigBuilders.defaults()
   .setPublicKeyOfGamete(keys.getPublic())
   .setInitialSupply(SUPPLY)
   ...
-  .setSignatureForRequests(SignatureAlgorithms.qtesla1())
+  .setSignatureForRequests(SignatureAlgorithms.mldsa44())
   .build();
 \end{javalst}\end{codebox}
 %
-configures a node that uses the quantum-resistant qtesla-p-I algorithm as default signature algorithm,
+configures a node that uses the quantum-resistant MLDSA44 algorithm as default signature algorithm,
 while
 %
 \begin{codebox}\begin{javalst}
@@ -1162,18 +1162,17 @@ var consensus = TendermintConsensusConfigBuilders.defaults()
   .setPublicKeyOfGamete(keys.getPublic())
   .setInitialSupply(SUPPLY)
   ...
-  .setSignatureForRequests(SignatureAlgorithms.qtesla3())
+  .setSignatureForRequests(SignatureAlgorithms.slhdsa())
   .build();
 \end{javalst}\end{codebox}
 %
-configures a node that uses the quantum-resistant qtesla-p-III
-algorithm as default signature algorithm, that is expected to be more resistant than
-qtesla-p-I but has larger signatures than qtesla-p-I.
+configures a node that uses the quantum-resistant SLHDSA
+(sha2, 128s) algorithm as default signature algorithm.
 
 Quantum-resistance is an important aspect of future-generation blockchains.
 However, at the time of this writing, a quantum attack is mainly a theoretical
 possibility, while the large size of quantum-resistant keys and signatures is
-already a reality and a node using a qtesla signature algorithm \emph{as default}
+already a reality and a node using a quantum-resistant signature algorithm \emph{as default}
 might exhaust the disk space of your computer very quickly. In practice, it is better
 to use a quantum-resistant signature algorithm only for a subset of the transactions, whose
 quantum-resistance is deemed important. Instead, one should use a lighter algorithm
@@ -1182,17 +1181,17 @@ Hotmoka nodes allow one to mix transactions signed with distinct algorithms.
 Namely, one can use ed25519 as default algorithm, for all transactions signed
 by instances of \texttt{ExternallyOwnedAccount}s,
 with the exception of those transactions that are signed by instances of
-the interface \texttt{AccountQTESLA1}\index{AccountQTESLA1@{\texttt{AccountQTESLA1}}},
-such as the class \texttt{ExternallyOwnedAccountQTESLA1}\index{ExternallyOwnedAccountQTESLA1@{\texttt{ExternallyOwnedAccountQTESLA1}}},
-or of the interface \texttt{AccountQTESLA3}\index{AccountQTESLA3@{\texttt{AccountQTESLA3}}},
-such as the class \texttt{ExternallyOwnedAccountQTESLA3}\index{ExternallyOwnedAccountQTESLA3@{\texttt{ExternallyOwnedAccountQTESLA3}}},
+the interface \texttt{AccountMLDSA44}\index{AccountMLDSA44@{\texttt{AccountMLDSA44}}},
+such as the class \texttt{ExternallyOwnedAccountMLDSA44}\index{ExternallyOwnedAccountMLDSA44@{\texttt{ExternallyOwnedAccountMLDSA44}}},
+or of the interface \texttt{AccountSLHDSA}\index{AccountSLHDSA@{\texttt{AccountSLHDSA}}},
+such as the class \texttt{ExternallyOwnedAccountSLHDSA}\index{ExternallyOwnedAccountSLHDSA@{\texttt{ExternallyOwnedAccountSLHDSA}}},
 or of the interface \texttt{AccountSHA256DSA}\index{AccountSHA256DSA@{\texttt{AccountSHA256DSA}}},
 such as the class \texttt{ExternallyOwnedAccountSHA256DSA}\index{ExternallyOwnedAccountSHA256DSA@{\texttt{ExternallyOwnedAccountSHA256DSA}}}
 (see Fig.~\ref{fig:contract_hierarchy}).
-Namely, if the caller of a transaction is an \texttt{AccountQTESLA1}, then the
-request of the transaction must be signed with the qtesla-p-I algorithm.
-If the caller of a transaction is an \texttt{AccountQTESLA3}, then the
-request of the transaction must be signed with the qtesla-p-III algorithm.
+Namely, if the caller of a transaction is an \texttt{AccountMLDSA44}, then the
+request of the transaction must be signed with the mldsa44 algorithm.
+If the caller of a transaction is an \texttt{AccountSLHDSA}, then the
+request of the transaction must be signed with the slhdsa algorithm.
 If the caller of a transaction is an \texttt{AccountSHA256DSA}, then the
 request of the transaction must be signed with the sha256dsa algorithm.
 If the caller of a transaction is an \texttt{AccountED25519}, then the
@@ -1242,7 +1241,7 @@ You can verify this with the \texttt{moka objects show} command:
 %
 Note that the class of the account is \texttt{ExternallyOwnedAccountSHA256DSA} this time.
 
-Let us create an account that uses the qtesla-p-I signature algorithm now:
+Let us create an account that uses the mldsa44 signature algorithm now:
 %
 \index{moka@{\texttt{moka}}!keys create@{\texttt{keys create}}}
 \inputCommand{moka_keys_create_account9}
@@ -1254,9 +1253,9 @@ Let us create an account that uses the qtesla-p-I signature algorithm now:
 %
 The creation of this account has been still more expensive, since this kind of quantum-resistant
 keys are very large. Again, you can use the \texttt{moka object show}
-command to verify that it has class \texttt{ExternallyOwnedAccountQTESLA1}.
+command to verify that it has class \texttt{ExternallyOwnedAccountMLDSA44}.
 
-Finally, let us use the previous qtesla-p-I account to create a qtesla-p-III account:
+Finally, let us use the previous mldsa44 account to create a slhdsa account:
 %
 \index{moka@{\texttt{moka}}!keys create@{\texttt{keys create}}}
 \inputCommand{moka_keys_create_account10}
@@ -1271,7 +1270,7 @@ Note, again, the extremely high gas cost of this creation.
 Regardless of the kind of account, their use is always the same.
 The only difference is to use the right signature algorithm when signing
 a transaction, since it must match that of the caller account. This is automatic, if we
-use the moka tool. For instance, let us use our qtesla-p-I account to install
+use the moka tool. For instance, let us use our mldsa44 account to install
 the \texttt{io-hotmoka-tutorial-examples-family-\hotmokaVersion{}.jar} file from
 Sec.~\ref{sec:calling_method} in the node:
 %
@@ -1280,4 +1279,4 @@ Sec.~\ref{sec:calling_method} in the node:
 \inputOutput{moka_jars_install_family_quantum}
 %
 The moka tool has understood that the payer is an account that signs with the
-qtesla-p-I algorithm and has signed the request accordingly.
+mldsa44 algorithm and has signed the request accordingly.

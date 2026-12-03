@@ -62,8 +62,8 @@ public class Create extends AbstractAccountCreation<Create.Output> {
 		switch (signatureOfNewAccount.getName()) {
 		case "ed25519":
 		case "sha256dsa":
-		case "qtesla1":
-		case "qtesla3":
+		case "mldsa44":
+		case "slhdsa":
 			return StorageTypes.classNamed(StorageTypes.EOA + signatureOfNewAccount.getName().toUpperCase());
 		default:
 			throw new CommandException("Cannot create accounts with signature algorithm " + signatureOfNewAccount);
@@ -83,7 +83,7 @@ public class Create extends AbstractAccountCreation<Create.Output> {
 	/**
 	 * The output of this command.
 	 */
-	public static class Output extends AbstractAccountCreationOutput implements AccountsCreateOutput {
+	public static class Output extends AbstractAccountCreation.AbstractAccountCreationOutput implements AccountsCreateOutput {
 
 		private Output(TransactionReference transaction, Optional<StorageReference> account, Optional<GasCost> gasCost, Optional<String> errorMessage, Optional<Path> file) {
 			super(transaction, account, gasCost, errorMessage, file);

@@ -366,9 +366,9 @@ public abstract class AbstractAccountCreation<O extends AbstractAccountCreation.
 			return _500_000.add(gasForTransactionWhosePayerHasSignature(signatureOfPayer));
 		case "sha256dsa":
 			return BigInteger.valueOf(200_000L).add(gasForTransactionWhosePayerHasSignature(signatureOfPayer));
-		case "qtesla1":
+		case "mldsa44":
 			return BigInteger.valueOf(3_000_000L).add(gasForTransactionWhosePayerHasSignature(signatureOfPayer));
-		case "qtesla3":
+		case "shldsa":
 			return BigInteger.valueOf(6_000_000L).add(gasForTransactionWhosePayerHasSignature(signatureOfPayer));
 		default:
 			throw new CommandException("Cannot create accounts with signature algorithm " + signatureOfNewAccount);
