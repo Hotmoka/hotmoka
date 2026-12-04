@@ -54,12 +54,10 @@ public class InitializationResponseBuilder extends AbstractInitialResponseBuilde
 			}
 
 			@Override
-			protected final void checkBeforeExecution() throws TransactionRejectedException {
-				super.checkBeforeExecution();
-				manifestMustExistAndBeOfManifestClass();
-			}
+			protected void checkConsistency() throws TransactionRejectedException {
+				super.checkConsistency();
 
-			private void manifestMustExistAndBeOfManifestClass() throws TransactionRejectedException {
+				// it checks that the manifest exists and has the expected class
 				String className;
 			
 				try {

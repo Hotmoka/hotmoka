@@ -16,6 +16,8 @@ limitations under the License.
 
 package io.hotmoka.verification.api;
 
+import java.util.Optional;
+
 import io.hotmoka.whitelisting.api.WhiteListingClassLoader;
 
 /**
@@ -145,17 +147,17 @@ public interface TakamakaClassLoader extends WhiteListingClassLoader {
 	 * Yields the class token of the interface for accounts
 	 * that use the MLDSA44 algorithm for signing transactions.
 	 * 
-	 * @return the class token
+	 * @return the class token, if any
 	 */
-	Class<?> getAccountMLDSA44();
+	Optional<Class<?>> getAccountMLDSA44();
 
 	/**
 	 * Yields the class token of the interface for accounts
 	 * that use the SLHDSA algorithm for signing transactions.
 	 * 
-	 * @return the class token
+	 * @return the class token, if any
 	 */
-	Class<?> getAccountSLHDSA();
+	Optional<Class<?>> getAccountSLHDSA();
 
 	/**
 	 * Yields the class token of the interface for accounts

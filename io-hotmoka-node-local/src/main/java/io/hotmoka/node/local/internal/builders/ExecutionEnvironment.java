@@ -430,11 +430,11 @@ public abstract class ExecutionEnvironment {
 	}
 
 	/**
-	 * Extracts the gas price from the given manifest.
+	 * Yields the height of the chain from the manifest.
 	 * 
 	 * @param manifest the reference to the manifest; this is assumed to actually refer to a manifest
 	 * @param validators the validators of {@code manifest}
-	 * @return the gas price, as reported in the gas station of {@code manifest}
+	 * @return the height of the chain, as reported in the gas station of {@code manifest}
 	 * @throws InterruptedException if the operation gets interrupted before completion
 	 */
 	protected final BigInteger extractHeight(StorageReference manifest, StorageReference validators) throws InterruptedException {

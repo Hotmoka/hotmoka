@@ -439,14 +439,15 @@ public abstract class NonInitialResponseBuilderImpl<Request extends NonInitialTr
 		private SignatureAlgorithm determineSignatureAlgorithm() throws TransactionRejectedException {
 			try {
 				Class<?> clazz = classLoader.loadClass(environment.getClassName(request.getCaller()));
-		
+
+				Optional<Class<?>> eoa;
 				if (classLoader.getAccountED25519().isAssignableFrom(clazz))
 					return SignatureAlgorithms.ed25519();
 				else if (classLoader.getAccountSHA256DSA().isAssignableFrom(clazz))
 					return SignatureAlgorithms.sha256dsa();
-				else if (classLoader.getAccountSLHDSA().isAssignableFrom(clazz))
+				else if ((eoa = classLoader.getAccountSLHDSA()).isPresent() && eoa.get().isAssignableFrom(clazz))
 					return SignatureAlgorithms.slhdsa();
-				else if (classLoader.getAccountMLDSA44().isAssignableFrom(clazz))
+				else if ((eoa = classLoader.getAccountMLDSA44()).isPresent() && eoa.get().isAssignableFrom(clazz))
 					return SignatureAlgorithms.mldsa44();
 				else
 					return consensus.getSignatureForRequests();

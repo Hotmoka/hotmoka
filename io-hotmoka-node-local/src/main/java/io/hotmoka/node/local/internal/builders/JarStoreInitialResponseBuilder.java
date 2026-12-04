@@ -89,25 +89,45 @@ public class JarStoreInitialResponseBuilder extends AbstractInitialResponseBuild
 					throw new TransactionRejectedException(e);
 				}
 			}
+
+			protected void checkIfInitialTransactionIsAllowed() throws TransactionRejectedException {
+				// the maresia network allows to switch the takamakaCode from version 1.8.1 to version 1.9.0
+				if (specialCasesIfMaresia())
+					// it is allowed
+					return;
+
+				super.checkIfInitialTransactionIsAllowed();
+			};
 		}
 		.create();
 	}
 
 	/**
-	 * Performs special update actions of the maresia network at specific block heights.
-	 *
-	 * @param height the height of the new block
+	 * Checks if the initial operation is allowed for the Maresia network, even after
+	 * the node has been initialized.
 	 */
-	/*private void dealWithUpdatesForMaresia(BigInteger height) {
-		var config = getCache().getConfig();
+	private boolean specialCasesIfMaresia() {
+		var config = environment.getConfig();
 		var genesisTime = config.getGenesisTime();
 
-		System.out.println(height);
-		if (true) {
-			// "maresia".equals(config.getChainId()) && "2026-03-21T15:00:25.704730626Z".equals(genesisTime.toString()) && // TODO: activate at the end
-			if (height.equals(BigInteger.valueOf(12L))) { // 1300000 should be in early February 2027
-				// at height
-			}
+		try { // TODO: activate eventually
+			if ("maresia".equals(config.getChainId()) &&
+					// the creation time of maresia
+					"2026-03-21T15:00:25.704730626Z".equals(genesisTime.toString()) &&
+					// no dependencies
+					request.getDependencies().count() == 0L &&
+					// takamakaCode must have een installed already
+					environment.getTakamakaCode().isPresent() &&
+					// takamakaCode must be that of Takamaka 1.8.1
+					"4af7834f6ce189f404df36e7adf854fc9bebef6d6985dddf42f8100e71a0489e".equals(environment.getTakamakaCode().get().toString()) &&
+					// the new jar is that of Takamaka 1.9.0
+					"d793c85001a3ca1c907bf7cf6a663aba2ba86a7ce19d083e1e81972e718bfe04".equals(Hex.toHexString(HashingAlgorithms.sha256().getHasher(Function.identity()).hash(request.getJar()))))
+				LOGGER.info("initial jar store: allowed!!!!!!!!!!!!!!!!");
 		}
-	}*/
+		catch (NoSuchAlgorithmException e) {
+			throw new LocalNodeException(e);
+		}
+
+		return false;
+	}
 }

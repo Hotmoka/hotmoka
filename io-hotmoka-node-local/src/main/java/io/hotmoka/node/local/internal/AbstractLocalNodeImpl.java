@@ -503,7 +503,7 @@ public abstract class AbstractLocalNodeImpl<N extends AbstractLocalNodeImpl<N,C,
 	protected void signalRejected(TransactionRequest<?> request, TransactionRejectedException e) {
 		var reference = referenceOf(request);
 		recentlyRejectedTransactionsMessages.put(reference, e.getMessage());
-		LOGGER.warning("transaction " + reference + " has been rejected: " + e.getMessage());
+		LOGGER.warning(reference + ": rejected with message: \"" + e.getMessage() + "\"");
 		signalCompleted(reference);
 	}
 

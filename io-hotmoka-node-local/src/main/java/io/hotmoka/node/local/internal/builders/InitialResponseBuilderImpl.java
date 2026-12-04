@@ -17,7 +17,6 @@ limitations under the License.
 package io.hotmoka.node.local.internal.builders;
 
 import java.math.BigInteger;
-import java.util.logging.Level;
 
 import io.hotmoka.node.api.TransactionRejectedException;
 import io.hotmoka.node.api.requests.InitialTransactionRequest;
@@ -65,26 +64,20 @@ public abstract class InitialResponseBuilderImpl<Request extends InitialTransact
 		}
 
 		/**
-		 * Checks if the request should be rejected, even before trying to execute it.
+		 * Checks if the initial transaction can be run. Usually, this is only true before the
+		 * initialization of the node.
 		 * 
-		 * @throws TransactionRejectedException if the request should be rejected
+		 * @throws TransactionRejectedException if the initial request should be rejected
 		 */
-		protected void checkBeforeExecution() throws TransactionRejectedException {
+		protected void checkIfInitialTransactionIsAllowed() throws TransactionRejectedException {
 			if (environment.getManifest().isPresent())
 				throw new TransactionRejectedException("Cannot run an initial transaction request in an already initialized node");
 		}
 
 		@Override
-		protected final void checkConsistency() throws TransactionRejectedException {
+		protected void checkConsistency() throws TransactionRejectedException {
 			super.checkConsistency();
-
-			try {
-				checkBeforeExecution();
-			}
-			catch (TransactionRejectedException e) {
-				logFailure(Level.SEVERE, e);
-				throw e;
-			}
+			checkIfInitialTransactionIsAllowed();
 		}
 	}
 }

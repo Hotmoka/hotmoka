@@ -17,6 +17,7 @@ limitations under the License.
 package io.hotmoka.helpers.internal;
 
 import java.security.NoSuchAlgorithmException;
+import java.util.Optional;
 import java.util.concurrent.TimeoutException;
 
 import io.hotmoka.crypto.SignatureAlgorithms;
@@ -74,13 +75,14 @@ public class SignatureHelperImpl implements SignatureHelper {
 			throw new MisbehavingNodeException("Reference " + account + " has a class that cannot be found in its classpath", e);
 		}
 
+		Optional<Class<?>> eoa;
 		if (classLoader.getAccountED25519().isAssignableFrom(clazz))
 			return SignatureAlgorithms.ed25519();
 		else if (classLoader.getAccountSHA256DSA().isAssignableFrom(clazz))
 			return SignatureAlgorithms.sha256dsa();
-		else if (classLoader.getAccountSLHDSA().isAssignableFrom(clazz))
+		else if ((eoa = classLoader.getAccountSLHDSA()).isPresent() && eoa.get().isAssignableFrom(clazz))
 			return SignatureAlgorithms.slhdsa();
-		else if (classLoader.getAccountMLDSA44().isAssignableFrom(clazz))
+		else if ((eoa = classLoader.getAccountMLDSA44()).isPresent() && eoa.get().isAssignableFrom(clazz))
 			return SignatureAlgorithms.mldsa44();
 		else
 			return node.getConfig().getSignatureForRequests();

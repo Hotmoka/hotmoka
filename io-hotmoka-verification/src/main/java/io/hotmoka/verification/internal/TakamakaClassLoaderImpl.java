@@ -72,14 +72,14 @@ public class TakamakaClassLoaderImpl implements TakamakaClassLoader {
 	public final Class<?> accountSHA256DSA;
 
 	/**
-	 * The class token of the interface of the accounts that sign transactions with the MLDSA44 algorithm.
+	 * The class token of the interface of the accounts that sign transactions with the MLDSA44 algorithm, if any.
 	 */
-	public final Class<?> accountMLDSA44;
+	public final Optional<Class<?>> accountMLDSA44;
 
 	/**
-	 * The class token of the interface of the accounts that sign transactions with the SLHDSA algorithm.
+	 * The class token of the interface of the accounts that sign transactions with the SLHDSA algorithm, if any.
 	 */
-	public final Class<?> accountSLHDSA;
+	public final Optional<Class<?>> accountSLHDSA;
 
 	/**
 	 * The class token of the interface of the accounts that sign transactions with the ed25519 algorithm.
@@ -166,19 +166,25 @@ public class TakamakaClassLoaderImpl implements TakamakaClassLoader {
 			throw new UnknownTypeException(Constants.ACCOUNT_ED25519_NAME);
 		}
 
+		Class<?> accountSLHDSA;
 		try {
-			this.accountSLHDSA = loadClass(Constants.ACCOUNT_SLHDSA_NAME);
+			accountSLHDSA = loadClass(Constants.ACCOUNT_SLHDSA_NAME);
 		}
 		catch (ClassNotFoundException e) {
-			throw new UnknownTypeException(Constants.ACCOUNT_SLHDSA_NAME);
+			accountSLHDSA = null;
 		}
 
+		this.accountSLHDSA = Optional.ofNullable(accountSLHDSA);
+
+		Class<?> accountMLDSA44;
 		try {
-			this.accountMLDSA44 = loadClass(Constants.ACCOUNT_MLDSA44_NAME);
+			accountMLDSA44 = loadClass(Constants.ACCOUNT_MLDSA44_NAME);
 		}
 		catch (ClassNotFoundException e) {
-			throw new UnknownTypeException(Constants.ACCOUNT_MLDSA44_NAME);
+			accountMLDSA44 = null;
 		}
+
+		this.accountMLDSA44 = Optional.ofNullable(accountMLDSA44);
 
 		try {
 			this.accountSHA256DSA = loadClass(Constants.ACCOUNT_SHA256DSA_NAME);
@@ -314,12 +320,12 @@ public class TakamakaClassLoaderImpl implements TakamakaClassLoader {
 	}
 
 	@Override
-	public final Class<?> getAccountMLDSA44() {
+	public final Optional<Class<?>> getAccountMLDSA44() {
 		return accountMLDSA44;
 	}
 
 	@Override
-	public Class<?> getAccountSLHDSA() {
+	public Optional<Class<?>> getAccountSLHDSA() {
 		return accountSLHDSA;
 	}
 

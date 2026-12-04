@@ -680,12 +680,12 @@ public final class EngineClassLoaderImpl implements EngineClassLoader {
 	}
 
 	@Override
-	public Class<?> getAccountMLDSA44() {
+	public Optional<Class<?>> getAccountMLDSA44() {
 		return parent.getAccountMLDSA44();
 	}
 
 	@Override
-	public Class<?> getAccountSLHDSA() {
+	public Optional<Class<?>> getAccountSLHDSA() {
 		return parent.getAccountSLHDSA();
 	}
 
