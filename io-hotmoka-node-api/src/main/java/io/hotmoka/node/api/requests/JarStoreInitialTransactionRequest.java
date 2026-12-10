@@ -16,6 +16,8 @@ limitations under the License.
 
 package io.hotmoka.node.api.requests;
 
+import java.math.BigInteger;
+
 import io.hotmoka.annotations.Immutable;
 import io.hotmoka.node.api.responses.JarStoreInitialTransactionResponse;
 
@@ -36,4 +38,11 @@ public interface JarStoreInitialTransactionRequest extends InitialTransactionReq
 	 * @return true if and only if the installed jar must be set as Takamaka code
 	 */
 	boolean jarShouldBeSetAsTakamakaCode();
+
+	/**
+	 * A nonce used to distinguish requests with the same parameters.
+	 * 
+	 * @return the nonce
+	 */
+	BigInteger getNonce();
 }

@@ -18,6 +18,7 @@ package io.hotmoka.tests;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 
@@ -41,6 +42,6 @@ class Initialization extends HotmokaTest {
 	void initialFailsInInitialized() {
 		// the node is already initialized, since a non-initial transaction has been used to create
 		// the account with _1_000_000. Hence an attempt to run an initial transaction will fail
-		assertThrows(TransactionRejectedException.class, () -> addJarStoreInitialTransaction(false, Files.readAllBytes(Paths.get("jars/c13.jar")), takamakaCode()));
+		assertThrows(TransactionRejectedException.class, () -> addJarStoreInitialTransaction(false, BigInteger.ZERO, Files.readAllBytes(Paths.get("jars/c13.jar")), takamakaCode()));
 	}
 }

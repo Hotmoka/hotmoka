@@ -924,8 +924,8 @@ public abstract class HotmokaTest extends AbstractLoggedTests {
 		return node.getResponse(reference);
 	}
 
-	protected final TransactionReference addJarStoreInitialTransaction(boolean setAsTakamakaCode, byte[] jar, TransactionReference... dependencies) throws TransactionRejectedException, ClosedNodeException, TimeoutException, InterruptedException {
-		return node.addJarStoreInitialTransaction(TransactionRequests.jarStoreInitial(setAsTakamakaCode, jar, dependencies));
+	protected final TransactionReference addJarStoreInitialTransaction(boolean setAsTakamakaCode, BigInteger nonce, byte[] jar, TransactionReference... dependencies) throws TransactionRejectedException, ClosedNodeException, TimeoutException, InterruptedException {
+		return node.addJarStoreInitialTransaction(TransactionRequests.jarStoreInitial(setAsTakamakaCode, nonce, jar, dependencies));
 	}
 
 	/**

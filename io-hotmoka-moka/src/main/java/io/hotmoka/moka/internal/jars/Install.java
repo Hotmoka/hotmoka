@@ -25,6 +25,7 @@ import java.security.SignatureException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
+import java.util.Random;
 import java.util.concurrent.TimeoutException;
 
 import io.hotmoka.cli.CommandException;
@@ -223,7 +224,8 @@ public class Install extends AbstractGasCostCommand {
 	}
 
 	private JarStoreInitialTransactionRequest mkRequestIfInit(byte[] bytes, TransactionReference[] dependencies) {
-		return TransactionRequests.jarStoreInitial(setAsTakamakaCode, bytes, dependencies);
+		// we provide a random nonce
+		return TransactionRequests.jarStoreInitial(setAsTakamakaCode, BigInteger.valueOf(new Random().nextLong()), bytes, dependencies);
 	}
 
 	private BigInteger gasLimitHeuristic(byte[] bytes, SignatureAlgorithm signatureOfPayer) {

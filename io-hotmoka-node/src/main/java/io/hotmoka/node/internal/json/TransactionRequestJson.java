@@ -114,7 +114,7 @@ public abstract class TransactionRequestJson implements JsonRepresentation<Trans
 			this.caller = null;
 			this.gasLimit = null;
 			this.gasPrice = null;
-			this.nonce = null;
+			this.nonce = jitr.getNonce();
 			this.chainId = null;
 			this.signature = null;
 			this.actuals = null;

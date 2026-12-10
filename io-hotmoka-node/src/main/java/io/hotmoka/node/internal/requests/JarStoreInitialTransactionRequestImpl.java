@@ -17,6 +17,7 @@ limitations under the License.
 package io.hotmoka.node.internal.requests;
 
 import java.io.IOException;
+import java.math.BigInteger;
 import java.util.Arrays;
 import java.util.stream.Stream;
 
@@ -49,7 +50,7 @@ public class JarStoreInitialTransactionRequestImpl extends TransactionRequestImp
 	 * This selector is used for requests that include extra optional parameters such as the
 	 * fact that the jar must be installed as Takamaka code.
 	 */
-	final static byte SELECTOR_EXPANDED = 0;
+	final static byte SELECTOR_EXTENDED = 0;
 
 	/**
 	 * The bytes of the jar to install.
@@ -67,15 +68,22 @@ public class JarStoreInitialTransactionRequestImpl extends TransactionRequestImp
 	private final boolean setAsTakamakaCode;
 
 	/**
+	 * A value used to distinguish requests with the same parameters.
+	 */
+	private final BigInteger nonce;
+
+	/**
 	 * Builds the transaction request. It can only be executed before the initialization of the node.
 	 * 
 	 * @param setAsTakamakaCode true if and only if the installed jar must be set as Takamaka code
+	 * @param nonce a value used to distinguish requests with the same parameters
 	 * @param jar the bytes of the jar to install
 	 * @param dependencies the dependencies of the jar, already installed in blockchain
 	 */
-	public JarStoreInitialTransactionRequestImpl(boolean setAsTakamakaCode, byte[] jar, TransactionReference[] dependencies) {
+	public JarStoreInitialTransactionRequestImpl(boolean setAsTakamakaCode, BigInteger nonce, byte[] jar, TransactionReference[] dependencies) {
 		this(
 			setAsTakamakaCode,
+			Objects.requireNonNull(nonce, "nonce cannot be null", IllegalArgumentException::new),
 			Objects.requireNonNull(jar, "jar cannot be null", IllegalArgumentException::new).clone(),
 			Objects.requireNonNull(dependencies, "dependencies cannot be null", IllegalArgumentException::new).clone(),
 			IllegalArgumentException::new
@@ -92,6 +100,7 @@ public class JarStoreInitialTransactionRequestImpl extends TransactionRequestImp
 	public JarStoreInitialTransactionRequestImpl(boolean expanded, UnmarshallingContext context) throws IOException {
 		this(
 			expanded ? context.readBoolean() : false,
+			expanded ? context.readBigInteger() : BigInteger.ZERO,
 			context.readLengthAndBytes("jar length mismatch in request"),
 			context.readLengthAndArray(TransactionReferences::from, TransactionReference[]::new),
 			IOException::new
@@ -107,6 +116,7 @@ public class JarStoreInitialTransactionRequestImpl extends TransactionRequestImp
 	public JarStoreInitialTransactionRequestImpl(TransactionRequestJson json) throws InconsistentJsonException {
 		this(
 			json.jarShouldBeSetAsTakamakaCode() == null ? false : json.jarShouldBeSetAsTakamakaCode(), // this information is optional
+			json.getNonce() == null ? BigInteger.ZERO : json.getNonce(), // this information is optional
 			Base64.fromBase64String(Objects.requireNonNull(json.getJar(), "jar cannot be null", InconsistentJsonException::new), InconsistentJsonException::new),
 			convertedDependencies(json),
 			InconsistentJsonException::new
@@ -123,8 +133,9 @@ public class JarStoreInitialTransactionRequestImpl extends TransactionRequestImp
 	 * @param onIllegalArgs the creator of the exception thrown if some argument passed to this constructor is illegal
 	 * @throws E if some argument passed to this constructor is illegal
 	 */
-	private <E extends Exception> JarStoreInitialTransactionRequestImpl(boolean setAsTakamakaCode, byte[] jar, TransactionReference[] dependencies, ExceptionSupplierFromMessage<? extends E> onIllegalArgs) throws E {
+	private <E extends Exception> JarStoreInitialTransactionRequestImpl(boolean setAsTakamakaCode, BigInteger nonce, byte[] jar, TransactionReference[] dependencies, ExceptionSupplierFromMessage<? extends E> onIllegalArgs) throws E {
 		this.setAsTakamakaCode = setAsTakamakaCode;
+		this.nonce = nonce;
 		this.jar = jar;
 		this.dependencies = dependencies;
 
@@ -139,6 +150,11 @@ public class JarStoreInitialTransactionRequestImpl extends TransactionRequestImp
 			result[pos] = Objects.requireNonNull(dependencies[pos], "dependencies cannot hold null elements", InconsistentJsonException::new).unmap();
 
 		return result;
+	}
+
+	@Override
+	public final BigInteger getNonce() {
+		return nonce;
 	}
 
 	@Override
@@ -174,6 +190,7 @@ public class JarStoreInitialTransactionRequestImpl extends TransactionRequestImp
 
         return getClass().getSimpleName() + ":\n"
         	+ "  setAsTakamakaCode: " + setAsTakamakaCode + "\n"
+        	+ "  nonce: " + nonce + "\n"
         	+ "  dependencies: " + Arrays.toString(dependencies) + "\n"
 			+ "  jar: " + sb;
 	}
@@ -181,10 +198,13 @@ public class JarStoreInitialTransactionRequestImpl extends TransactionRequestImp
 	@Override
 	public boolean equals(Object other) {
 		if (other instanceof JarStoreInitialTransactionRequestImpl jsitri) // optimization
-			return Arrays.equals(dependencies, jsitri.dependencies) && Arrays.equals(jar, jsitri.jar)
+			return nonce.equals(jsitri.nonce)
+					&& Arrays.equals(dependencies, jsitri.dependencies)
+					&& Arrays.equals(jar, jsitri.jar)
 					&& setAsTakamakaCode == jsitri.setAsTakamakaCode;
 		else
 			return other instanceof JarStoreInitialTransactionRequest jsitr &&
+					nonce.equals(jsitr.getNonce()) &&
 					Arrays.equals(dependencies, jsitr.getDependencies().toArray(TransactionReference[]::new)) &&
 					Arrays.equals(jar, jsitr.getJar()) &&
 					setAsTakamakaCode == jsitr.jarShouldBeSetAsTakamakaCode();
@@ -192,14 +212,17 @@ public class JarStoreInitialTransactionRequestImpl extends TransactionRequestImp
 
 	@Override
 	public int hashCode() {
-		return Arrays.hashCode(jar) ^ Arrays.deepHashCode(dependencies);
+		return nonce.hashCode() ^ Arrays.hashCode(jar) ^ Arrays.deepHashCode(dependencies);
 	}
 
 	@Override
 	public void into(MarshallingContext context) throws IOException {
-		context.writeByte(setAsTakamakaCode ? SELECTOR_EXPANDED : SELECTOR);
-		if (setAsTakamakaCode)
-			context.writeBoolean(true);
+		boolean extended = setAsTakamakaCode || nonce.signum() != 0;
+		context.writeByte(extended ? SELECTOR_EXTENDED : SELECTOR);
+		if (extended) {
+			context.writeBoolean(setAsTakamakaCode);
+			context.writeBigInteger(nonce);
+		}
 		context.writeLengthAndBytes(jar);
 		context.writeLengthAndArray(dependencies);
 	}
