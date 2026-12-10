@@ -609,16 +609,17 @@ public abstract class AbstractStoreTransformationImpl<N extends AbstractLocalNod
 	
 			if (response instanceof GameteCreationTransactionResponse gctr)
 				LOGGER.info(reference + ": " + gctr.getGamete() + " created as gamete");
-			else if (response instanceof JarStoreInitialTransactionResponse) {
-				if (request instanceof JarStoreInitialTransactionRequest jsitr) {
-					if (jsitr.jarShouldBeSetAsTakamakaCode()) {
-						// the same jar store transaction is the reference of the installed jar
-						setTakamakaCode(reference, reference);
-					}
-				}
-				else
-					throw new LocalNodeException("Trying to install an initial jar with a request of class " + request.getClass().getSimpleName());
+		}
+		else if (response instanceof JarStoreInitialTransactionResponse) {
+			if (request instanceof JarStoreInitialTransactionRequest jsitr) {
+				setTransaction(reference, request, response);
+
+				if (jsitr.jarShouldBeSetAsTakamakaCode())
+					// the same jar store transaction is the reference of the installed jar
+					setTakamakaCode(reference, reference);
 			}
+			else
+				throw new LocalNodeException("Trying to install an initial jar with a request of class " + request.getClass().getSimpleName());
 		}
 		else if (response instanceof InitializationTransactionResponse) {
 			if (request instanceof InitializationTransactionRequest itr) {

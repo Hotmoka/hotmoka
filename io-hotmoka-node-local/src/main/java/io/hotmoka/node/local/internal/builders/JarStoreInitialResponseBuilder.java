@@ -70,13 +70,6 @@ public class JarStoreInitialResponseBuilder extends AbstractInitialResponseBuild
 
 			@Override
 			protected JarStoreInitialTransactionResponse body() throws TransactionRejectedException {
-				try {
-					LOGGER.info("[jar store initial]" + Hex.toHexString(HashingAlgorithms.sha256().getHasher(Function.identity()).hash(request.getJar())));
-				}
-				catch (NoSuchAlgorithmException e) {
-					throw new LocalNodeException(e);
-				}
-
 				checkConsistency();
 
 				try {
@@ -93,6 +86,10 @@ public class JarStoreInitialResponseBuilder extends AbstractInitialResponseBuild
 			protected void checkIfInitialTransactionIsAllowed() throws TransactionRejectedException {
 				// the maresia network allows to switch the takamakaCode from version 1.8.1 to version 1.9.0
 				if (specialCasesIfMaresia())
+					// it is allowed
+					{} //return;
+
+				if (specialCasesIfOctopus())
 					// it is allowed
 					return;
 
@@ -113,16 +110,50 @@ public class JarStoreInitialResponseBuilder extends AbstractInitialResponseBuild
 		try { // TODO: activate eventually
 			if ("maresia".equals(config.getChainId()) &&
 					// the creation time of maresia
-					"2026-03-21T15:00:25.704730626Z".equals(genesisTime.toString()) &&
+					"2026-03-21T15:00:25.704730626".equals(genesisTime.toString()) &&
 					// no dependencies
 					request.getDependencies().count() == 0L &&
-					// takamakaCode must have een installed already
+					// takamakaCode must have been installed already
 					environment.getTakamakaCode().isPresent() &&
 					// takamakaCode must be that of Takamaka 1.8.1
 					"4af7834f6ce189f404df36e7adf854fc9bebef6d6985dddf42f8100e71a0489e".equals(environment.getTakamakaCode().get().toString()) &&
 					// the new jar is that of Takamaka 1.9.0
-					"d793c85001a3ca1c907bf7cf6a663aba2ba86a7ce19d083e1e81972e718bfe04".equals(Hex.toHexString(HashingAlgorithms.sha256().getHasher(Function.identity()).hash(request.getJar()))))
-				LOGGER.info("initial jar store: allowed!!!!!!!!!!!!!!!!");
+					"d793c85001a3ca1c907bf7cf6a663aba2ba86a7ce19d083e1e81972e718bfe04".equals(Hex.toHexString(HashingAlgorithms.sha256().getHasher(Function.identity()).hash(request.getJar())))) {
+				LOGGER.warning("the special case for the transition of maresia to takamaka v1.9.0 is met");
+				return true;
+			}
+		}
+		catch (NoSuchAlgorithmException e) {
+			throw new LocalNodeException(e);
+		}
+
+		return false;
+	}
+
+	/**
+	 * Checks if the initial operation is allowed for the Octopus network, even after
+	 * the node has been initialized.
+	 */
+	private boolean specialCasesIfOctopus() {
+		var config = environment.getConfig();
+		var genesisTime = config.getGenesisTime();
+		LOGGER.info("checking special cases for " + config.getChainId() + " 1: " + genesisTime + " 2: " + environment.getTakamakaCode());
+
+		try { // TODO: remove at the end
+			if ("octopus".equals(config.getChainId()) &&
+					// the creation time of octopus
+					"2026-12-10T17:30:48.190519420".equals(genesisTime.toString()) &&
+					// no dependencies
+					request.getDependencies().count() == 0L &&
+					// takamakaCode must have been installed already
+					environment.getTakamakaCode().isPresent() &&
+					// takamakaCode must be that of Takamaka 1.8.1
+					"68e90e2868751a3f22fd5fad3ceef377b91b3e52fdd30705f57505e22902ce40".equals(environment.getTakamakaCode().get().toString()) &&
+					// the new jar is that of Takamaka 1.9.0
+					"d793c85001a3ca1c907bf7cf6a663aba2ba86a7ce19d083e1e81972e718bfe04".equals(Hex.toHexString(HashingAlgorithms.sha256().getHasher(Function.identity()).hash(request.getJar())))) {
+				LOGGER.warning("the special case for the transition of octopus to takamaka v1.9.0 is met");
+				return true;
+			}
 		}
 		catch (NoSuchAlgorithmException e) {
 			throw new LocalNodeException(e);
