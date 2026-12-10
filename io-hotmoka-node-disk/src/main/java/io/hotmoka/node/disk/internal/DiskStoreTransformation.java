@@ -89,13 +89,14 @@ public class DiskStoreTransformation extends AbstractStoreTransformation<DiskNod
 		}
 
 		StorageReference validators = getValidators().orElseThrow(() -> new LocalNodeException("The manifest is set but the validators are not set"));
-		TransactionReference takamakaCode = getTakamakaCode().orElseThrow(() -> new LocalNodeException("The manifest is set but the Takamaka code reference is not set"));
+		TransactionReference classpathOfValidators = getClasspathOf(validators,
+				e -> new LocalNodeException("The validators cannot be found in store", e));
 		BigInteger minted = getCoinsMinted(manifest, validators);
 		BigInteger gasConsumed = getGasConsumed();
 		LOGGER.info("coinbase: units of gas consumed for CPU, RAM or storage since the previous reward: " + gasConsumed);
 
 		var request = TransactionRequests.instanceSystemMethodCall
-				(manifest, nonce, _500_000, takamakaCode, MethodSignatures.DISK_VALIDATORS_REWARD, validators,
+				(manifest, nonce, _500_000, classpathOfValidators, MethodSignatures.DISK_VALIDATORS_REWARD, validators,
 						StorageValues.bigIntegerOf(getReward().add(minted)), StorageValues.bigIntegerOf(minted),
 						StorageValues.bigIntegerOf(gasConsumed), StorageValues.bigIntegerOf(deliveredCount()));
 

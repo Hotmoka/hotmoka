@@ -114,7 +114,8 @@ public class MokamintStoreTransformation extends AbstractTrieBasedStoreTransform
 		}
 
 		StorageReference validators = getValidators().orElseThrow(() -> new LocalNodeException("The manifest is set but the validators are not set"));
-		TransactionReference takamakaCode = getTakamakaCode().orElseThrow(() -> new LocalNodeException("The manifest is set but the Takamaka code reference is not set"));
+		TransactionReference classpathOfvalidators = getClasspathOf(validators,
+				e -> new LocalNodeException("The validators cannot be found in store", e));
 		BigInteger minted = getCoinsMinted(manifest, validators);
 		BigInteger gasConsumed = getGasConsumed();
 
@@ -127,7 +128,7 @@ public class MokamintStoreTransformation extends AbstractTrieBasedStoreTransform
 		BigInteger rewardForNode = reward.multiply(percentForNodeAsBI).divide(_100_000_000);
 
 		var request = TransactionRequests.instanceSystemMethodCall
-				(manifest, nonce, _500_000, takamakaCode, MethodSignatures.MOKAMINT_VALIDATORS_REWARD, validators,
+				(manifest, nonce, _500_000, classpathOfvalidators, MethodSignatures.MOKAMINT_VALIDATORS_REWARD, validators,
 						StorageValues.bigIntegerOf(reward),
 						StorageValues.bigIntegerOf(rewardForNode),
 						StorageValues.bigIntegerOf(minted),
@@ -161,7 +162,7 @@ public class MokamintStoreTransformation extends AbstractTrieBasedStoreTransform
 				// only the node has been rewarded: we explicitly reward the miner; this is a trick to guarantee
 				// that accounts created during these calls only have a progressive equal to zero
 				request = TransactionRequests.instanceSystemMethodCall
-						(manifest, nonce.add(BigInteger.ONE), _500_000, takamakaCode, MethodSignatures.MOKAMINT_VALIDATORS_REWARD_MINER, validators,
+						(manifest, nonce.add(BigInteger.ONE), _500_000, classpathOfvalidators, MethodSignatures.MOKAMINT_VALIDATORS_REWARD_MINER, validators,
 						StorageValues.bigIntegerOf(rewardForMiner), StorageValues.stringOf(publicKeyOfMinerBase64));
 
 				try {

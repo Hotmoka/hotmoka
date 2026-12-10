@@ -87,7 +87,7 @@ public class JarStoreInitialResponseBuilder extends AbstractInitialResponseBuild
 				// the maresia network allows to switch the takamakaCode from version 1.8.1 to version 1.9.0
 				if (specialCasesIfMaresia())
 					// it is allowed
-					{} //return;
+					{} //return; // TODO: activate eventually
 
 				if (specialCasesIfOctopus())
 					// it is allowed
@@ -107,7 +107,7 @@ public class JarStoreInitialResponseBuilder extends AbstractInitialResponseBuild
 		var config = environment.getConfig();
 		var genesisTime = config.getGenesisTime();
 
-		try { // TODO: activate eventually
+		try {
 			if ("maresia".equals(config.getChainId()) &&
 					// the creation time of maresia
 					"2026-03-21T15:00:25.704730626".equals(genesisTime.toString()) &&

@@ -122,12 +122,13 @@ public class TendermintStoreTransformation extends AbstractTrieBasedStoreTransfo
 		}
 
 		StorageReference validators = getValidators().orElseThrow(() -> new LocalNodeException("The manifest is set but the validators are not set"));
-		TransactionReference takamakaCode = getTakamakaCode().orElseThrow(() -> new LocalNodeException("The manifest is set but the Takamaka code reference is not set"));
+		TransactionReference classpathOfvalidators = getClasspathOf(validators,
+				e -> new LocalNodeException("The validators cannot be found in store", e));
 		BigInteger minted = getCoinsMinted(manifest, validators);
 		BigInteger reward = getReward().add(minted);
 
 		var request = TransactionRequests.instanceSystemMethodCall
-				(manifest, nonce, _500_000, takamakaCode, MethodSignatures.TENDERMINT_VALIDATORS_REWARD, validators,
+				(manifest, nonce, _500_000, classpathOfvalidators, MethodSignatures.TENDERMINT_VALIDATORS_REWARD, validators,
 						StorageValues.bigIntegerOf(reward), StorageValues.bigIntegerOf(minted),
 						StorageValues.stringOf(behaving), StorageValues.stringOf(misbehaving),
 						StorageValues.bigIntegerOf(gasConsumed), StorageValues.bigIntegerOf(deliveredCount()));

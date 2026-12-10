@@ -32,6 +32,7 @@ import java.util.HashSet;
 import java.util.Optional;
 import java.util.concurrent.Callable;
 import java.util.concurrent.Future;
+import java.util.function.Function;
 import java.util.logging.Logger;
 import java.util.stream.Stream;
 
@@ -206,121 +207,134 @@ public abstract class ExecutionEnvironment {
 	 */
 	protected final ConsensusConfig<?,?> extractConsensus(StorageReference manifest) throws InterruptedException {
 		try {
-			TransactionReference takamakaCode = getTakamakaCode().orElseThrow(() -> new LocalNodeException("The manifest is set but the Takamaka code reference is not set"));
+			TransactionReference classpathOfManifest = getClasspathOf(manifest,
+				e -> new LocalNodeException("The manifest has been set but it cannot be found in store", e));
 
 			// we cannot call getValidators(), getVersions() and getGasStation() since we are here exactly because the caches are not set yet
 			StorageReference validators = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_VALIDATORS, manifest))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_VALIDATORS, manifest))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_VALIDATORS + " should not return void"))
 					.asReturnedReference(MethodSignatures.GET_VALIDATORS, LocalNodeException::new);
 
 			StorageReference gasStation = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_GAS_STATION, manifest))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_GAS_STATION, manifest))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_GAS_STATION + " should not return void"))
 					.asReturnedReference(MethodSignatures.GET_GAS_STATION, LocalNodeException::new);
 
 			StorageReference versions = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_VERSIONS, manifest))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_VERSIONS, manifest))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_VERSIONS + " should not return void"))
 					.asReturnedReference(MethodSignatures.GET_VERSIONS, LocalNodeException::new);
 	
 			String genesisTime = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_GENESIS_TIME, manifest))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_GENESIS_TIME, manifest))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_GENESIS_TIME + " should not return void"))
 					.asReturnedString(MethodSignatures.GET_GENESIS_TIME, LocalNodeException::new);
 	
 			String chainId = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_CHAIN_ID, manifest))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_CHAIN_ID, manifest))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_CHAIN_ID + " should not return void"))
 					.asReturnedString(MethodSignatures.GET_CHAIN_ID, LocalNodeException::new);
 	
 			StorageReference gamete = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_GAMETE, manifest))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_GAMETE, manifest))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_GAMETE + " should not return void"))
 					.asReturnedReference(MethodSignatures.GET_GAMETE, LocalNodeException::new);
 	
+			TransactionReference classpathOfGamete = getClasspathOf(gamete,
+					e -> new LocalNodeException("The gamete cannot be found in store", e));
+
 			String publicKeyOfGamete = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.PUBLIC_KEY, gamete))
+					(manifest, _100_000, classpathOfGamete, MethodSignatures.PUBLIC_KEY, gamete))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.PUBLIC_KEY + " should not return void"))
 					.asReturnedString(MethodSignatures.PUBLIC_KEY, LocalNodeException::new);
 	
 			int maxDependencies = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_MAX_DEPENDENCIES, manifest))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_MAX_DEPENDENCIES, manifest))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_MAX_DEPENDENCIES + " should not return void"))
 					.asReturnedInt(MethodSignatures.GET_MAX_DEPENDENCIES, LocalNodeException::new);
 	
 			long maxCumulativeSizeOfDependencies = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_MAX_CUMULATIVE_SIZE_OF_DEPENDENCIES, manifest))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_MAX_CUMULATIVE_SIZE_OF_DEPENDENCIES, manifest))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_MAX_CUMULATIVE_SIZE_OF_DEPENDENCIES + " should not return void"))
 					.asReturnedLong(MethodSignatures.GET_MAX_CUMULATIVE_SIZE_OF_DEPENDENCIES, LocalNodeException::new);
 	
 			long maxRequestSize = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_MAX_REQUEST_SIZE, manifest))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_MAX_REQUEST_SIZE, manifest))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_MAX_REQUEST_SIZE + " should not return void"))
 					.asReturnedLong(MethodSignatures.GET_MAX_REQUEST_SIZE, LocalNodeException::new);
 
 			boolean allowsFaucet = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.ALLOWS_UNSIGNED_FAUCET, manifest))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.ALLOWS_UNSIGNED_FAUCET, manifest))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.ALLOWS_UNSIGNED_FAUCET + " should not return void"))
 					.asReturnedBoolean(MethodSignatures.ALLOWS_UNSIGNED_FAUCET, LocalNodeException::new);
 	
 			boolean skipsVerification = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.SKIPS_VERIFICATION, manifest))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.SKIPS_VERIFICATION, manifest))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.SKIPS_VERIFICATION + " should not return void"))
 					.asReturnedBoolean(MethodSignatures.SKIPS_VERIFICATION, LocalNodeException::new);
 	
 			String signature = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_SIGNATURE, manifest))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_SIGNATURE, manifest))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_SIGNATURE + " should not return void"))
 					.asReturnedString(MethodSignatures.GET_SIGNATURE, LocalNodeException::new);
 	
+			TransactionReference classpathOfValidators = getClasspathOf(validators,
+					e -> new LocalNodeException("The validators cannot be found in store", e));
+
 			BigInteger ticketForNewPoll = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_TICKET_FOR_NEW_POLL, validators))
+					(manifest, _100_000, classpathOfValidators, MethodSignatures.GET_TICKET_FOR_NEW_POLL, validators))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_TICKET_FOR_NEW_POLL + " should not return void"))
 					.asReturnedBigInteger(MethodSignatures.GET_TICKET_FOR_NEW_POLL, LocalNodeException::new);
 	
+			TransactionReference classpathOfGasStation = getClasspathOf(gasStation,
+					e -> new LocalNodeException("The gas station cannot be found in store", e));
+
 			BigInteger initialGasPrice = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_INITIAL_GAS_PRICE, gasStation))
+					(manifest, _100_000, classpathOfGasStation, MethodSignatures.GET_INITIAL_GAS_PRICE, gasStation))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_INITIAL_GAS_PRICE + " should not return void"))
 					.asReturnedBigInteger(MethodSignatures.GET_INITIAL_GAS_PRICE, LocalNodeException::new);
 	
 			BigInteger maxGasPerTransaction = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_MAX_GAS_PER_TRANSACTION, gasStation))
+					(manifest, _100_000, classpathOfGasStation, MethodSignatures.GET_MAX_GAS_PER_TRANSACTION, gasStation))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_MAX_GAS_PER_TRANSACTION + " should not return void"))
 					.asReturnedBigInteger(MethodSignatures.GET_MAX_GAS_PER_TRANSACTION, LocalNodeException::new);
 	
 			boolean ignoresGasPrice = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.IGNORES_GAS_PRICE, gasStation))
+					(manifest, _100_000, classpathOfGasStation, MethodSignatures.IGNORES_GAS_PRICE, gasStation))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.IGNORES_GAS_PRICE + " should not return void"))
 					.asReturnedBoolean(MethodSignatures.IGNORES_GAS_PRICE, LocalNodeException::new);
 	
 			BigInteger targetGasAtReward = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_TARGET_GAS_AT_REWARD, gasStation))
+					(manifest, _100_000, classpathOfGasStation, MethodSignatures.GET_TARGET_GAS_AT_REWARD, gasStation))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_TARGET_GAS_AT_REWARD + " should not return void"))
 					.asReturnedBigInteger(MethodSignatures.GET_TARGET_GAS_AT_REWARD, LocalNodeException::new);
 	
 			long oblivion = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_OBLIVION, gasStation))
+					(manifest, _100_000, classpathOfGasStation, MethodSignatures.GET_OBLIVION, gasStation))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_OBLIVION + " should not return void"))
 					.asReturnedLong(MethodSignatures.GET_OBLIVION, LocalNodeException::new);
 	
+			TransactionReference classpathOfVersions = getClasspathOf(versions,
+					e -> new LocalNodeException("The version object cannot be found in store", e));
+
 			long verificationVersion = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_VERIFICATION_VERSION, versions))
+					(manifest, _100_000, classpathOfVersions, MethodSignatures.GET_VERIFICATION_VERSION, versions))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_VERIFICATION_VERSION + " should not return void"))
 					.asReturnedLong(MethodSignatures.GET_VERIFICATION_VERSION, LocalNodeException::new);
 
 			BigInteger initialSupply = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_INITIAL_SUPPLY, validators))
+					(manifest, _100_000, classpathOfGasStation, MethodSignatures.GET_INITIAL_SUPPLY, validators))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_INITIAL_SUPPLY + " should not return void"))
 					.asReturnedBigInteger(MethodSignatures.GET_INITIAL_SUPPLY, LocalNodeException::new);
 	
 			BigInteger finalSupply = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_FINAL_SUPPLY, validators))
+					(manifest, _100_000, classpathOfGasStation, MethodSignatures.GET_FINAL_SUPPLY, validators))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_FINAL_SUPPLY + " should not return void"))
 					.asReturnedBigInteger(MethodSignatures.GET_FINAL_SUPPLY, LocalNodeException::new);
 	
 			BigInteger heightAtFinalSupply = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_HEIGHT_AT_FINAL_SUPPLY, validators))
+					(manifest, _100_000, classpathOfGasStation, MethodSignatures.GET_HEIGHT_AT_FINAL_SUPPLY, validators))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_HEIGHT_AT_FINAL_SUPPLY + " should not return void"))
 					.asReturnedBigInteger(MethodSignatures.GET_HEIGHT_AT_FINAL_SUPPLY, LocalNodeException::new);
 
@@ -416,10 +430,11 @@ public abstract class ExecutionEnvironment {
 	 */
 	protected final BigInteger extractGasPrice(StorageReference manifest) throws InterruptedException {
 		StorageReference gasStation = extractGasStation(manifest);
-		TransactionReference takamakaCode = getTakamakaCode().orElseThrow(() -> new LocalNodeException("The manifest is set but the Takamaka code reference is not set"));
+		TransactionReference classpathOfGasStation = getClasspathOf(gasStation,
+				e -> new LocalNodeException("The gas station cannot be found in store", e));
 
 		try {
-			return runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall(manifest, _100_000, takamakaCode, GET_GAS_PRICE, gasStation))
+			return runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall(manifest, _100_000, classpathOfGasStation, GET_GAS_PRICE, gasStation))
 					.orElseThrow(() -> new LocalNodeException(GET_GAS_PRICE + " should not return void"))
 					.asReturnedBigInteger(GET_GAS_PRICE, LocalNodeException::new);
 		}
@@ -438,10 +453,11 @@ public abstract class ExecutionEnvironment {
 	 * @throws InterruptedException if the operation gets interrupted before completion
 	 */
 	protected final BigInteger extractHeight(StorageReference manifest, StorageReference validators) throws InterruptedException {
-		TransactionReference takamakaCode = getTakamakaCode().orElseThrow(() -> new LocalNodeException("The manifest is set but the Takamaka code reference is not set"));
+		TransactionReference classpathOfManifest = getClasspathOf(manifest,
+			e -> new LocalNodeException("The manifest has been set but it cannot be found in store", e));
 
 		try {
-			return runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall(manifest, _100_000, takamakaCode, GET_HEIGHT, validators))
+			return runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall(manifest, _100_000, classpathOfManifest, GET_HEIGHT, validators))
 					.orElseThrow(() -> new LocalNodeException(GET_HEIGHT + " should not return void"))
 					.asReturnedBigInteger(GET_HEIGHT, LocalNodeException::new);
 		}
@@ -491,6 +507,23 @@ public abstract class ExecutionEnvironment {
 	 */
 	protected final String getClassName(StorageReference reference) throws UnknownReferenceException {
 		return getClassTag(reference).getClazz().getName();
+	}
+
+	/**
+	 * Yields the classpath of the given object.
+	 * 
+	 * @param E the exception thrown if {@code object} cannot be found in store
+	 * @param object the object
+	 * @return the class path
+	 * @throws E if {@code object} cannot be found in store
+	 */
+	protected final <E extends Exception> TransactionReference getClasspathOf(StorageReference object, Function<UnknownReferenceException, E> ifMissing) throws E {
+		try {
+			return getClassTag(object).getJar();
+		}
+		catch (UnknownReferenceException e) {
+			throw ifMissing.apply(e);
+		}
 	}
 
 	/**
