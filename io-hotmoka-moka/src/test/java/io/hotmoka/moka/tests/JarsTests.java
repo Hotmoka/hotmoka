@@ -101,7 +101,7 @@ public class JarsTests extends AbstractMokaTestWithNode {
 		var takamakaCode = Maven.resolver().resolve("io.hotmoka:io-takamaka-code:" + Constants.TAKAMAKA_VERSION).withoutTransitivity().asSingleFile().toPath();
 
 		// we install the takamaka Code jar
-		var takamakaCodeInstallOutput = JarsInstallOutputs.from(Moka.jarsInstall(takamakaCode + " --init --set-as-takamaka-code --json --uri=ws://localhost:" + PORT));
+		var takamakaCodeInstallOutput = JarsInstallOutputs.from(Moka.jarsInstall(takamakaCode + " --init --json --uri=ws://localhost:" + PORT));
 
 		// the jar has not been actually installed
 		assertTrue(takamakaCodeInstallOutput.getJar().isEmpty());
