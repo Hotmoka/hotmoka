@@ -85,13 +85,13 @@ public class JarStoreInitialResponseBuilder extends AbstractInitialResponseBuild
 
 			protected void checkIfInitialTransactionIsAllowed() throws TransactionRejectedException {
 				// the maresia network allows to switch the takamakaCode from version 1.8.1 to version 1.9.0
-				if (specialCasesIfMaresia())
+				//if (specialCasesIfMaresia())
 					// it is allowed
-					{} //return; // TODO: activate eventually
+					//return; // TODO: activate eventually
 
-				if (specialCasesIfOctopus())
+				//if (specialCasesIfOctopus())
 					// it is allowed
-					return;
+					//return;
 
 				super.checkIfInitialTransactionIsAllowed();
 			};
@@ -103,6 +103,7 @@ public class JarStoreInitialResponseBuilder extends AbstractInitialResponseBuild
 	 * Checks if the initial operation is allowed for the Maresia network, even after
 	 * the node has been initialized.
 	 */
+	@SuppressWarnings("unused")
 	private boolean specialCasesIfMaresia() {
 		var config = environment.getConfig();
 		var genesisTime = config.getGenesisTime();
@@ -134,6 +135,7 @@ public class JarStoreInitialResponseBuilder extends AbstractInitialResponseBuild
 	 * Checks if the initial operation is allowed for the Octopus network, even after
 	 * the node has been initialized.
 	 */
+	@SuppressWarnings("unused")
 	private boolean specialCasesIfOctopus() {
 		var config = environment.getConfig();
 		var genesisTime = config.getGenesisTime();
