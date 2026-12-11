@@ -19,6 +19,7 @@ package io.hotmoka.helpers;
 import java.util.concurrent.TimeoutException;
 
 import io.hotmoka.helpers.api.ManifestHelper;
+import io.hotmoka.helpers.api.MisbehavingNodeException;
 import io.hotmoka.helpers.api.UnexpectedCodeException;
 import io.hotmoka.helpers.internal.ManifestHelperImpl;
 import io.hotmoka.node.api.ClosedNodeException;
@@ -48,8 +49,9 @@ public abstract class ManifestHelpers {
 	 * @throws UninitializedNodeException if the node is not initialized yet
 	 * @throws UnexpectedCodeException if the Takamaka code installed in the node is not as expected
 	 * @throws ClosedNodeException if the node is already closed
+	 * @throws MisbehavingNodeException if the node is misbehaving
 	 */
-	public static ManifestHelper of(Node node) throws UnexpectedCodeException, ClosedNodeException, TimeoutException, InterruptedException, TransactionRejectedException, TransactionException, CodeExecutionException, UninitializedNodeException {
+	public static ManifestHelper of(Node node) throws UnexpectedCodeException, ClosedNodeException, TimeoutException, InterruptedException, TransactionRejectedException, TransactionException, CodeExecutionException, UninitializedNodeException, MisbehavingNodeException {
 		return new ManifestHelperImpl(node);
 	}
 }

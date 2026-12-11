@@ -86,7 +86,7 @@ public class JarNodeImpl extends AbstractNodeDecorator<Node> implements JarNode 
 	public JarNodeImpl(Node parent, StorageReference payer, PrivateKey privateKeyOfPayer, Path jar) throws TransactionRejectedException, TransactionException, CodeExecutionException, IOException, InvalidKeyException, SignatureException, TimeoutException, InterruptedException, UnknownReferenceException, NoSuchAlgorithmException, UninitializedNodeException, UnsupportedVerificationVersionException, ClosedNodeException, MisbehavingNodeException, UnexpectedCodeException {
 		super(parent);
 
-		TransactionReference takamakaCode = getTakamakaCode();
+		TransactionReference classpathOfPayer = parent.getClassTag(payer).getJar();
 		var signature = SignatureHelpers.of(this).signatureAlgorithmFor(payer);
 		Signer<SignedTransactionRequest<?>> signerOnBehalfOfPayer = signature.getSigner(privateKeyOfPayer, SignedTransactionRequest::toByteArrayWithoutSignature);
 
@@ -98,7 +98,7 @@ public class JarNodeImpl extends AbstractNodeDecorator<Node> implements JarNode 
 		var gasHelper = GasHelpers.of(this);
 		byte[] bytes = Files.readAllBytes(jar);
 		this.jar = addJarStoreTransaction(TransactionRequests.jarStore
-			(signerOnBehalfOfPayer, payer, nonce, chainId, BigInteger.valueOf(200000 + bytes.length * 400L), gasHelper.getSafeGasPrice(), takamakaCode, bytes, takamakaCode));
+			(signerOnBehalfOfPayer, payer, nonce, chainId, BigInteger.valueOf(200000 + bytes.length * 400L), gasHelper.getSafeGasPrice(), classpathOfPayer, bytes, classpathOfPayer));
 	}
 
 	@Override

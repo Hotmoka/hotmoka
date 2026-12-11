@@ -288,7 +288,7 @@ public abstract class AbstractAccountCreation<O extends AbstractAccountCreation.
 				// we use a random nonce: although the nonce is not checked for calls to the faucet,
 				// this avoids the risk of the request being rejected because it is repeated
 				return TransactionRequests.instanceMethodCall
-						(signer, gamete, new BigInteger(64, new SecureRandom()), remote.getConfig().getChainId(), gasLimit, gasPrice, this.takamakaCode,
+						(signer, gamete, new BigInteger(64, new SecureRandom()), remote.getConfig().getChainId(), gasLimit, gasPrice, takamakaCode,
 						faucetMethod, gamete, StorageValues.bigIntegerOf(balance), StorageValues.stringOf(publicKeyOfNewAccountBase64));
 			}
 			catch (InvalidKeyException | SignatureException e) {

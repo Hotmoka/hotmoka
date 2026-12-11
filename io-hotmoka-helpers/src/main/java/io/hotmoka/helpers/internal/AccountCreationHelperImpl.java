@@ -67,7 +67,6 @@ import io.hotmoka.whitelisting.api.UnsupportedVerificationVersionException;
 public class AccountCreationHelperImpl implements AccountCreationHelper {
 	private final Node node;
 	private final StorageReference manifest;
-	private final TransactionReference takamakaCode;
 	private final NonceHelper nonceHelper;
 	private final GasHelper gasHelper;
 	private final String chainId;
@@ -86,11 +85,11 @@ public class AccountCreationHelperImpl implements AccountCreationHelper {
 	 * @throws TransactionRejectedException if some transaction has been rejected
 	 * @throws UninitializedNodeException if the node is not initialized yet
 	 * @throws UnexpectedCodeException if the Takamaka runtime in the node is behaving in an unexpected way
+	 * @throws MisbehavingNodeException if the node is misbehaving
 	 */
-	public AccountCreationHelperImpl(Node node) throws ClosedNodeException, TimeoutException, InterruptedException, TransactionRejectedException, TransactionException, CodeExecutionException, UninitializedNodeException, UnexpectedCodeException {
+	public AccountCreationHelperImpl(Node node) throws ClosedNodeException, TimeoutException, InterruptedException, TransactionRejectedException, TransactionException, CodeExecutionException, UninitializedNodeException, UnexpectedCodeException, MisbehavingNodeException {
 		this.node = node;
 		this.manifest = node.getManifest();
-		this.takamakaCode = node.getTakamakaCode();
 		this.nonceHelper = NonceHelpers.of(node);
 		this.gasHelper = GasHelpers.of(node);
 		this.chainId = node.getConfig().getChainId();
@@ -101,8 +100,16 @@ public class AccountCreationHelperImpl implements AccountCreationHelper {
 			BigInteger balance, Consumer<TransactionRequest<?>[]> requestsHandler)
 			throws TransactionRejectedException, TransactionException, CodeExecutionException, InvalidKeyException, InterruptedException, TimeoutException, MisbehavingNodeException, ClosedNodeException, UnexpectedCodeException {
 
+		TransactionReference classpathOfManifest;
+		try {
+			classpathOfManifest = node.getClassTag(manifest).getJar();
+		}
+		catch (UnknownReferenceException e) {
+			throw new MisbehavingNodeException("The manifest is set but it cannot be found in store", e);
+		}
+
 		StorageReference gamete = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-			(manifest, _100_000, takamakaCode, MethodSignatures.GET_GAMETE, manifest))
+			(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_GAMETE, manifest))
 			.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_GAMETE))
 			.asReturnedReference(MethodSignatures.GET_GAMETE, UnexpectedValueException::new);
 
@@ -129,7 +136,7 @@ public class AccountCreationHelperImpl implements AccountCreationHelper {
 
 		try {
 			request = TransactionRequests.instanceMethodCall
-				(signer, gamete, nonce, chainId, gas, gasHelper.getGasPrice(), takamakaCode,
+				(signer, gamete, nonce, chainId, gas, gasHelper.getGasPrice(), classpathOfManifest,
 				method, gamete, StorageValues.bigIntegerOf(balance), StorageValues.stringOf(publicKeyEncoded));
 		}
 		catch (SignatureException e) {
@@ -162,9 +169,17 @@ public class AccountCreationHelperImpl implements AccountCreationHelper {
 		StorageReference account;
 		Signer<SignedTransactionRequest<?>> signer = signatureForPayer.getSigner(keysOfPayer.getPrivate(), SignedTransactionRequest::toByteArrayWithoutSignature);
 
+		TransactionReference classpathOfPayer;
+		try {
+			classpathOfPayer = node.getClassTag(payer).getJar();
+		}
+		catch (UnknownReferenceException e) {
+			throw new MisbehavingNodeException("The payer cannot be found in store", e);
+		}
+
 		ConstructorCallTransactionRequest request = TransactionRequests.constructorCall
 				(signer, payer, nonceHelper.getNonceOf(payer),
-						chainId, totalGas, gasHelper.getGasPrice(), takamakaCode,
+						chainId, totalGas, gasHelper.getGasPrice(), classpathOfPayer,
 						ConstructorSignatures.of(eoaType, StorageTypes.BIG_INTEGER, StorageTypes.STRING),
 						StorageValues.bigIntegerOf(balance), StorageValues.stringOf(publicKeyEncoded));
 
@@ -192,15 +207,23 @@ public class AccountCreationHelperImpl implements AccountCreationHelper {
 		StorageReference account;
 		Signer<SignedTransactionRequest<?>> signer = signatureForPayer.getSigner(keysOfPayer.getPrivate(), SignedTransactionRequest::toByteArrayWithoutSignature);
 
+		TransactionReference classpathOfPayer;
+		try {
+			classpathOfPayer = node.getClassTag(payer).getJar();
+		}
+		catch (UnknownReferenceException e) {
+			throw new MisbehavingNodeException("The payer cannot be found in store", e);
+		}
+
 		var accountsLedger = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_ACCOUNTS_LEDGER, manifest))
+				(manifest, _100_000, classpathOfPayer, MethodSignatures.GET_ACCOUNTS_LEDGER, manifest))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_ACCOUNTS_LEDGER))
 				.asReturnedReference(MethodSignatures.GET_ACCOUNTS_LEDGER, UnexpectedValueException::new);
 
 		var method = MethodSignatures.ofNonVoid(StorageTypes.ACCOUNTS_LEDGER, "add", StorageTypes.EOA, StorageTypes.BIG_INTEGER, StorageTypes.STRING);
 		InstanceMethodCallTransactionRequest request = TransactionRequests.instanceMethodCall
 				(signer, payer, nonceHelper.getNonceOf(payer),
-						chainId, gas1.add(gas2).add(EXTRA_GAS_FOR_ANONYMOUS), gasHelper.getGasPrice(), takamakaCode,
+						chainId, gas1.add(gas2).add(EXTRA_GAS_FOR_ANONYMOUS), gasHelper.getGasPrice(), classpathOfPayer,
 						method,
 						accountsLedger,
 						StorageValues.bigIntegerOf(balance), StorageValues.stringOf(publicKeyEncoded));

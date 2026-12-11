@@ -22,6 +22,7 @@ import java.util.concurrent.TimeoutException;
 import io.hotmoka.helpers.UnexpectedValueException;
 import io.hotmoka.helpers.UnexpectedVoidMethodException;
 import io.hotmoka.helpers.api.GasHelper;
+import io.hotmoka.helpers.api.MisbehavingNodeException;
 import io.hotmoka.helpers.api.UnexpectedCodeException;
 import io.hotmoka.node.MethodSignatures;
 import io.hotmoka.node.TransactionRequests;
@@ -31,6 +32,7 @@ import io.hotmoka.node.api.Node;
 import io.hotmoka.node.api.TransactionException;
 import io.hotmoka.node.api.TransactionRejectedException;
 import io.hotmoka.node.api.UninitializedNodeException;
+import io.hotmoka.node.api.UnknownReferenceException;
 import io.hotmoka.node.api.requests.InstanceMethodCallTransactionRequest;
 import io.hotmoka.node.api.transactions.TransactionReference;
 import io.hotmoka.node.api.values.StorageReference;
@@ -54,17 +56,27 @@ public class GasHelperImpl implements GasHelper {
 	 * @throws TransactionRejectedException if some transaction was rejected
 	 * @throws UninitializedNodeException if the node is not initialized yet
 	 * @throws UnexpectedCodeException if the Takamaka runtime in the node is behaving in an unexpected way
+	 * @throws MisbehavingNodeException if the node is misbehaving
 	 */
-	public GasHelperImpl(Node node) throws ClosedNodeException, TimeoutException, InterruptedException, TransactionRejectedException, TransactionException, CodeExecutionException, UninitializedNodeException, UnexpectedCodeException {
+	public GasHelperImpl(Node node) throws ClosedNodeException, TimeoutException, InterruptedException, TransactionRejectedException, TransactionException, CodeExecutionException, UninitializedNodeException, UnexpectedCodeException, MisbehavingNodeException {
 		this.node = node;
-		TransactionReference takamakaCode = node.getTakamakaCode();
+		
 		StorageReference manifest = node.getManifest();
+		TransactionReference classpathOfManifest;
+
+		try {
+			classpathOfManifest = node.getClassTag(manifest).getJar();
+		}
+		catch (UnknownReferenceException e) {
+			throw new MisbehavingNodeException("The manifest is set but it cannot be found in store", e);
+		}
+
 		StorageReference gasStation = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, BigInteger.valueOf(100_000), takamakaCode, MethodSignatures.GET_GAS_STATION, manifest))
+				(manifest, BigInteger.valueOf(100_000), classpathOfManifest, MethodSignatures.GET_GAS_STATION, manifest))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_GAS_STATION))
 				.asReturnedReference(MethodSignatures.GET_GAS_STATION, UnexpectedValueException::new);
 		this.request = TransactionRequests.instanceViewMethodCall
-				(manifest, BigInteger.valueOf(100_000), takamakaCode, MethodSignatures.GET_GAS_PRICE, gasStation);
+				(manifest, BigInteger.valueOf(100_000), classpathOfManifest, MethodSignatures.GET_GAS_PRICE, gasStation);
 	}
 
 	@Override

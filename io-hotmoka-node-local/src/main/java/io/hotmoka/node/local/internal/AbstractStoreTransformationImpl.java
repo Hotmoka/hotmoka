@@ -614,9 +614,9 @@ public abstract class AbstractStoreTransformationImpl<N extends AbstractLocalNod
 			if (request instanceof JarStoreInitialTransactionRequest jsitr) {
 				setTransaction(reference, request, response);
 
-				if (jsitr.jarShouldBeSetAsTakamakaCode())
+				if (jsitr.jarShouldBeSetAsTakamakaCode()) // TODO: disabled
 					// the same jar store transaction is the reference of the installed jar
-					setTakamakaCode(reference, reference);
+					{} //setTakamakaCode(reference, reference);
 			}
 			else
 				throw new LocalNodeException("Trying to install an initial jar with a request of class " + request.getClass().getSimpleName());

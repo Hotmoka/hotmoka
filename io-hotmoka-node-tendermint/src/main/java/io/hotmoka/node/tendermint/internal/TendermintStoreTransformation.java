@@ -160,17 +160,18 @@ public class TendermintStoreTransformation extends AbstractTrieBasedStoreTransfo
 			return;
 
 		StorageReference manifest = maybeManifest.get();
-		TransactionReference takamakaCode = getTakamakaCode().orElseThrow(() -> new LocalNodeException("The manifest is set but the Takamaka code reference is not set"));
 		StorageReference validators = getValidators().orElseThrow(() -> new LocalNodeException("The manifest is set but the validators are not set"));
+		TransactionReference classpathOfManifest = getClasspathOf(validators,
+				e -> new LocalNodeException("The manifest cannot be found in store", e));
 
 		try {
 			StorageReference shares = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _500_000, takamakaCode, MethodSignatures.GET_SHARES, validators))
+					(manifest, _500_000, classpathOfManifest, MethodSignatures.GET_SHARES, validators))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_SHARES + " should not return void"))
 					.asReturnedReference(MethodSignatures.GET_SHARES, LocalNodeException::new);
 
 			int numOfValidators = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _500_000, takamakaCode, MethodSignatures.STORAGE_MAP_VIEW_SIZE, shares))
+					(manifest, _500_000, classpathOfManifest, MethodSignatures.STORAGE_MAP_VIEW_SIZE, shares))
 					.orElseThrow(() -> new LocalNodeException(MethodSignatures.STORAGE_MAP_VIEW_SIZE + " should not return void"))
 					.asReturnedInt(MethodSignatures.STORAGE_MAP_VIEW_SIZE, LocalNodeException::new);
 
@@ -178,17 +179,17 @@ public class TendermintStoreTransformation extends AbstractTrieBasedStoreTransfo
 
 			for (int num = 0; num < numOfValidators; num++) {
 				StorageReference validator = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-						(manifest, _500_000, takamakaCode, MethodSignatures.STORAGE_MAP_VIEW_SELECT, shares, StorageValues.intOf(num)))
+						(manifest, _500_000, classpathOfManifest, MethodSignatures.STORAGE_MAP_VIEW_SELECT, shares, StorageValues.intOf(num)))
 						.orElseThrow(() -> new LocalNodeException(MethodSignatures.STORAGE_MAP_VIEW_SELECT + " should not return void"))
 						.asReturnedReference(MethodSignatures.STORAGE_MAP_VIEW_SELECT, LocalNodeException::new);
 
 				String id = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-						(manifest, _500_000, takamakaCode, MethodSignatures.ID, validator))
+						(manifest, _500_000, classpathOfManifest, MethodSignatures.ID, validator))
 						.orElseThrow(() -> new LocalNodeException(MethodSignatures.ID + " should not return void"))
 						.asReturnedString(MethodSignatures.ID, LocalNodeException::new);
 
 				long power = runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-						(manifest, _500_000, takamakaCode, MethodSignatures.STORAGE_MAP_VIEW_GET, shares, validator))
+						(manifest, _500_000, classpathOfManifest, MethodSignatures.STORAGE_MAP_VIEW_GET, shares, validator))
 						.orElseThrow(() -> new LocalNodeException(MethodSignatures.STORAGE_MAP_VIEW_GET + " should not return void"))
 						.asReturnedBigInteger(MethodSignatures.STORAGE_MAP_VIEW_GET, LocalNodeException::new)
 						.longValueExact();

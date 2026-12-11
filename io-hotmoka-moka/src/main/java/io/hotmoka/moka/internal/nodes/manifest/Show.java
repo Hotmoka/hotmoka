@@ -20,6 +20,7 @@ import java.util.concurrent.TimeoutException;
 
 import io.hotmoka.cli.CommandException;
 import io.hotmoka.helpers.ManifestHelpers;
+import io.hotmoka.helpers.api.MisbehavingNodeException;
 import io.hotmoka.helpers.api.UnexpectedCodeException;
 import io.hotmoka.moka.internal.AbstractMokaRpcCommand;
 import io.hotmoka.node.api.ClosedNodeException;
@@ -41,7 +42,7 @@ public class Show extends AbstractMokaRpcCommand {
 		try {
 			System.out.println(ManifestHelpers.of(remote));
 		}
-		catch (CodeExecutionException | TransactionRejectedException | TransactionException e) {
+		catch (CodeExecutionException | TransactionRejectedException | TransactionException | MisbehavingNodeException e) {
 			// this should not happen on a working node
 			throw new CommandException("A transaction failed while accessing the manifest of the node", e);
 		}

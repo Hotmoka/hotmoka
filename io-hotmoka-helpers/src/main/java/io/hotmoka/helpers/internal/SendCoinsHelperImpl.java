@@ -63,10 +63,10 @@ import io.hotmoka.whitelisting.api.UnsupportedVerificationVersionException;
 public class SendCoinsHelperImpl implements SendCoinsHelper {
 	private final Node node;
 	private final StorageReference manifest;
-	private final TransactionReference takamakaCode;
 	private final NonceHelper nonceHelper;
 	private final GasHelper gasHelper;
 	private final String chainId;
+	private final TransactionReference classpathOfManifest;
 	private final static BigInteger _100_000 = BigInteger.valueOf(100_000L);
 	private final static Logger LOGGER = Logger.getLogger(SendCoinsHelperImpl.class.getName());
 
@@ -82,11 +82,19 @@ public class SendCoinsHelperImpl implements SendCoinsHelper {
 	 * @throws TransactionRejectedException if some transaction was rejected
 	 * @throws UninitializedNodeException if the node is not initialized yet
 	 * @throws UnexpectedCodeException if the Takamaka runtime is behaving in an unexpected way
+	 * @throws MisbehavingNodeException if the node is misbehaving
 	 */
-	public SendCoinsHelperImpl(Node node) throws ClosedNodeException, TimeoutException, InterruptedException, TransactionRejectedException, TransactionException, CodeExecutionException, UninitializedNodeException, UnexpectedCodeException {
+	public SendCoinsHelperImpl(Node node) throws ClosedNodeException, TimeoutException, InterruptedException, TransactionRejectedException, TransactionException, CodeExecutionException, UninitializedNodeException, UnexpectedCodeException, MisbehavingNodeException {
 		this.node = node;
 		this.manifest = node.getManifest();
-		this.takamakaCode = node.getTakamakaCode();
+
+		try {
+			this.classpathOfManifest = node.getClassTag(manifest).getJar();
+		}
+		catch (UnknownReferenceException e) {
+			throw new MisbehavingNodeException("The manifest is set but it cannot be found in store", e);
+		}
+
 		this.nonceHelper = NonceHelpers.of(node);
 		this.gasHelper = GasHelpers.of(node);
 		this.chainId = node.getConfig().getChainId();
@@ -103,10 +111,12 @@ public class SendCoinsHelperImpl implements SendCoinsHelper {
 		BigInteger gas = gasForTransactionWhosePayerHasSignature(signature.getName());
 		gasHandler.accept(gas);
 
+		TransactionReference classpathOfPayer = node.getClassTag(payer).getJar();
+
 		var request = TransactionRequests.instanceMethodCall
 			(signer,
 			payer, nonceHelper.getNonceOf(payer),
-			chainId, gas, gasHelper.getGasPrice(), takamakaCode,
+			chainId, gas, gasHelper.getGasPrice(), classpathOfPayer,
 			MethodSignatures.RECEIVE_BIGINTEGER,
 			destination,
 			StorageValues.bigIntegerOf(amount));
@@ -122,7 +132,7 @@ public class SendCoinsHelperImpl implements SendCoinsHelper {
 
 		try {
 			var gamete = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_GAMETE, manifest))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_GAMETE, manifest))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_GAMETE))
 					.asReturnedReference(MethodSignatures.GET_GAMETE, UnexpectedValueException::new);
 
@@ -133,7 +143,7 @@ public class SendCoinsHelperImpl implements SendCoinsHelper {
 			var request = TransactionRequests.instanceMethodCall
 				(signature.getSigner(signature.getKeyPair().getPrivate(), SignedTransactionRequest::toByteArrayWithoutSignature),
 				gamete, nonceHelper.getNonceOf(gamete),
-				chainId, _100_000, gasHelper.getGasPrice(), takamakaCode,
+				chainId, _100_000, gasHelper.getGasPrice(), classpathOfManifest,
 				MethodSignatures.ofVoid(GAMETE, "faucet", PAYABLE_CONTRACT, BIG_INTEGER),
 				gamete, destination, StorageValues.bigIntegerOf(amount));
 

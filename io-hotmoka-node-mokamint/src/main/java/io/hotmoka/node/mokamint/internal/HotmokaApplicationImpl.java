@@ -573,20 +573,28 @@ public class HotmokaApplicationImpl<E extends PublicNode> extends AbstractApplic
 				}
 
 				StorageReference manifest = getManifest();
-				TransactionReference takamakaCode = getTakamakaCode();
+				TransactionReference classpathOfManifest;
+
+				try {
+					classpathOfManifest = getClassTag(manifest).getJar();
+				}
+				catch (UnknownReferenceException e) {
+					throw new LocalNodeException("The manifest has been set but it cannot be found in store", e);
+				}
+
 				StorageValue account;
 				var _500_000 = BigInteger.valueOf(500_000L);
 
 				try {
 					// we look for the accounts ledger
 					var ledger = runInstanceMethodCallTransaction
-							(TransactionRequests.instanceViewMethodCall(manifest, _500_000, takamakaCode, MethodSignatures.GET_ACCOUNTS_LEDGER, manifest))
+							(TransactionRequests.instanceViewMethodCall(manifest, _500_000, classpathOfManifest, MethodSignatures.GET_ACCOUNTS_LEDGER, manifest))
 							.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_ACCOUNTS_LEDGER + " should not return void"))
 							.asReturnedReference(MethodSignatures.GET_ACCOUNTS_LEDGER, LocalNodeException::new);
 
 					// we look for the public key inside the accounts ledger
 					account = runInstanceMethodCallTransaction
-							(TransactionRequests.instanceViewMethodCall(manifest, _500_000, takamakaCode, MethodSignatures.GET_FROM_ACCOUNTS_LEDGER, ledger, StorageValues.stringOf(publicKeyBase64)))
+							(TransactionRequests.instanceViewMethodCall(manifest, _500_000, classpathOfManifest, MethodSignatures.GET_FROM_ACCOUNTS_LEDGER, ledger, StorageValues.stringOf(publicKeyBase64)))
 							.orElseThrow(() -> new LocalNodeException(MethodSignatures.GET_FROM_ACCOUNTS_LEDGER + " should not return void"));
 				}
 				catch (CodeExecutionException | TransactionException | TransactionRejectedException e) {
@@ -596,7 +604,7 @@ public class HotmokaApplicationImpl<E extends PublicNode> extends AbstractApplic
 				if (account instanceof StorageReference sr) {
 					try {
 						BigInteger balance = runInstanceMethodCallTransaction
-								(TransactionRequests.instanceViewMethodCall(manifest, _500_000, takamakaCode, MethodSignatures.BALANCE, sr))
+								(TransactionRequests.instanceViewMethodCall(manifest, _500_000, classpathOfManifest, MethodSignatures.BALANCE, sr))
 								.orElseThrow(() -> new LocalNodeException(MethodSignatures.BALANCE + " should not return void"))
 								.asReturnedBigInteger(MethodSignatures.BALANCE, LocalNodeException::new);
 

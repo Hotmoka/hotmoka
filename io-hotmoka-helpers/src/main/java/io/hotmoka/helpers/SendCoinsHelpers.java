@@ -18,6 +18,7 @@ package io.hotmoka.helpers;
 
 import java.util.concurrent.TimeoutException;
 
+import io.hotmoka.helpers.api.MisbehavingNodeException;
 import io.hotmoka.helpers.api.SendCoinsHelper;
 import io.hotmoka.helpers.api.UnexpectedCodeException;
 import io.hotmoka.helpers.internal.SendCoinsHelperImpl;
@@ -48,8 +49,9 @@ public abstract class SendCoinsHelpers {
 	 * @throws TransactionRejectedException if some transaction was rejected
 	 * @throws UninitializedNodeException if the node is not initialized yet
 	 * @throws UnexpectedCodeException if the Takamaka runtime is behaving in an unexpected way
+	 * @throws MisbehavingNodeException if the node is misbehaving
 	 */
-	public static SendCoinsHelper of(Node node) throws ClosedNodeException, TimeoutException, InterruptedException, TransactionRejectedException, TransactionException, CodeExecutionException, UninitializedNodeException, UnexpectedCodeException {
+	public static SendCoinsHelper of(Node node) throws ClosedNodeException, TimeoutException, InterruptedException, TransactionRejectedException, TransactionException, CodeExecutionException, UninitializedNodeException, UnexpectedCodeException, MisbehavingNodeException {
 		return new SendCoinsHelperImpl(node);
 	}
 }

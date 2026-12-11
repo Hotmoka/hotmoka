@@ -19,6 +19,7 @@ package io.hotmoka.helpers;
 import java.util.concurrent.TimeoutException;
 
 import io.hotmoka.helpers.api.AccountCreationHelper;
+import io.hotmoka.helpers.api.MisbehavingNodeException;
 import io.hotmoka.helpers.api.UnexpectedCodeException;
 import io.hotmoka.helpers.internal.AccountCreationHelperImpl;
 import io.hotmoka.node.api.ClosedNodeException;
@@ -47,8 +48,9 @@ public abstract class AccountCreationHelpers {
 	 * @throws TransactionRejectedException if some transaction has been rejected
 	 * @throws UninitializedNodeException if the node is not initialized yet
 	 * @throws UnexpectedCodeException if the Takamaka runtime in the node is behaving in an unexpected way
+	 * @throws MisbehavingNodeException if the node is misbehaving
 	 */
-	public static AccountCreationHelper of(Node node) throws ClosedNodeException, TimeoutException, InterruptedException, TransactionRejectedException, TransactionException, CodeExecutionException, UninitializedNodeException, UnexpectedCodeException {
+	public static AccountCreationHelper of(Node node) throws ClosedNodeException, TimeoutException, InterruptedException, TransactionRejectedException, TransactionException, CodeExecutionException, UninitializedNodeException, UnexpectedCodeException, MisbehavingNodeException {
 		return new AccountCreationHelperImpl(node);
 	}
 }

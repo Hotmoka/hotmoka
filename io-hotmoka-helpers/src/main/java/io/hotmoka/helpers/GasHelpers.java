@@ -19,6 +19,7 @@ package io.hotmoka.helpers;
 import java.util.concurrent.TimeoutException;
 
 import io.hotmoka.helpers.api.GasHelper;
+import io.hotmoka.helpers.api.MisbehavingNodeException;
 import io.hotmoka.helpers.api.UnexpectedCodeException;
 import io.hotmoka.helpers.internal.GasHelperImpl;
 import io.hotmoka.node.api.ClosedNodeException;
@@ -48,8 +49,9 @@ public abstract class GasHelpers {
 	 * @throws TransactionRejectedException if some transaction was rejected
 	 * @throws UninitializedNodeException if the node is not initialized yet
 	 * @throws UnexpectedCodeException if the Takamaka runtime in the node is behaving in an unexpected way
+	 * @throws MisbehavingNodeException if the node is misbehaving
 	 */
-	public static GasHelper of(Node node) throws ClosedNodeException, TimeoutException, InterruptedException, TransactionRejectedException, TransactionException, CodeExecutionException, UninitializedNodeException, UnexpectedCodeException {
+	public static GasHelper of(Node node) throws ClosedNodeException, TimeoutException, InterruptedException, TransactionRejectedException, TransactionException, CodeExecutionException, UninitializedNodeException, UnexpectedCodeException, MisbehavingNodeException {
 		return new GasHelperImpl(node);
 	}
 }

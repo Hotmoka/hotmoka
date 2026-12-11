@@ -28,6 +28,7 @@ import java.util.logging.Logger;
 import io.hotmoka.helpers.UnexpectedValueException;
 import io.hotmoka.helpers.UnexpectedVoidMethodException;
 import io.hotmoka.helpers.api.ManifestHelper;
+import io.hotmoka.helpers.api.MisbehavingNodeException;
 import io.hotmoka.helpers.api.UnexpectedCodeException;
 import io.hotmoka.node.MethodSignatures;
 import io.hotmoka.node.StorageTypes;
@@ -39,6 +40,7 @@ import io.hotmoka.node.api.Node;
 import io.hotmoka.node.api.TransactionException;
 import io.hotmoka.node.api.TransactionRejectedException;
 import io.hotmoka.node.api.UninitializedNodeException;
+import io.hotmoka.node.api.UnknownReferenceException;
 import io.hotmoka.node.api.signatures.NonVoidMethodSignature;
 import io.hotmoka.node.api.transactions.TransactionReference;
 import io.hotmoka.node.api.values.StorageReference;
@@ -51,7 +53,7 @@ public class ManifestHelperImpl implements ManifestHelper {
 	private final static BigInteger _100_000 = BigInteger.valueOf(100_000L);
 	private final static BigInteger _100_000_000 = BigInteger.valueOf(100_000_000L);
 	private final Node node;
-	private final TransactionReference takamakaCode;
+	private final TransactionReference classpathOfManifest;
 	private final StorageReference manifest;
 	private final StorageReference gasStation;
 	private final StorageReference versions;
@@ -75,33 +77,41 @@ public class ManifestHelperImpl implements ManifestHelper {
 	 * @throws UninitializedNodeException if the node is not initialized yet
 	 * @throws UnexpectedCodeException if the Takamaka code installed in the node is not as expected
 	 * @throws ClosedNodeException if the node is already closed
+	 * @throws MisbehavingNodeException if the node is misbehaving
 	 */
-	public ManifestHelperImpl(Node node) throws TimeoutException, InterruptedException, TransactionRejectedException, TransactionException, CodeExecutionException, UninitializedNodeException, UnexpectedCodeException, ClosedNodeException {
+	public ManifestHelperImpl(Node node) throws TimeoutException, InterruptedException, TransactionRejectedException, TransactionException, CodeExecutionException, UninitializedNodeException, UnexpectedCodeException, ClosedNodeException, MisbehavingNodeException {
 		this.node = node;
-		this.takamakaCode = node.getTakamakaCode();
 		this.manifest = node.getManifest();
+
+		try {
+			this.classpathOfManifest = node.getClassTag(manifest).getJar();
+		}
+		catch (UnknownReferenceException e) {
+			throw new MisbehavingNodeException("The manifest is set but it cannot be found in store", e);
+		}
+
 		this.validators = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_VALIDATORS, manifest))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_VALIDATORS, manifest))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_VALIDATORS))
 				.asReturnedReference(MethodSignatures.GET_VALIDATORS, UnexpectedValueException::new);
 		this.initialValidators = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_INITIAL_VALIDATORS, manifest))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_INITIAL_VALIDATORS, manifest))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_INITIAL_VALIDATORS))
 				.asReturnedReference(MethodSignatures.GET_INITIAL_VALIDATORS, UnexpectedValueException::new);
 		this.gasStation = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_GAS_STATION, manifest))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_GAS_STATION, manifest))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_GAS_STATION))
 				.asReturnedReference(MethodSignatures.GET_GAS_STATION, UnexpectedValueException::new);
 		this.versions = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_VERSIONS, manifest))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_VERSIONS, manifest))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_VERSIONS))
 				.asReturnedReference(MethodSignatures.GET_VERSIONS, UnexpectedValueException::new);
 		this.accountsLedger = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_ACCOUNTS_LEDGER, manifest))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_ACCOUNTS_LEDGER, manifest))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_ACCOUNTS_LEDGER))
 				.asReturnedReference(MethodSignatures.GET_ACCOUNTS_LEDGER, UnexpectedValueException::new);
 		this.gamete = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_GAMETE, manifest))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_GAMETE, manifest))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_GAMETE))
 				.asReturnedReference(MethodSignatures.GET_GAMETE, UnexpectedValueException::new);
 		this.toString = asString();
@@ -156,11 +166,11 @@ public class ManifestHelperImpl implements ManifestHelper {
 	private String asString() throws TransactionRejectedException, TransactionException, CodeExecutionException, TimeoutException, InterruptedException, UnexpectedCodeException, ClosedNodeException {
 		var builder = new StringBuilder();
 
-		builder.append("|-- takamaka code: ").append(takamakaCode).append("\n");
+		builder.append("|-- takamaka code: ").append(classpathOfManifest).append("\n");
 		builder.append("`-- manifest: ").append(manifest).append("\n");
 
 		String genesisTime = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(gamete, _100_000, takamakaCode, MethodSignatures.GET_GENESIS_TIME, manifest))
+				(gamete, _100_000, classpathOfManifest, MethodSignatures.GET_GENESIS_TIME, manifest))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_GENESIS_TIME))
 				.asReturnedString(MethodSignatures.GET_GENESIS_TIME, UnexpectedValueException::new);
 		builder.append("   |-- genesis time: ").append(genesisTime).append("\n");
@@ -168,42 +178,42 @@ public class ManifestHelperImpl implements ManifestHelper {
 		builder.append("   |-- chain id: ").append(getChainId()).append("\n");
 
 		int maxDependencies = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_MAX_DEPENDENCIES, manifest))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_MAX_DEPENDENCIES, manifest))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_MAX_DEPENDENCIES))
 				.asReturnedInt(MethodSignatures.GET_MAX_DEPENDENCIES, UnexpectedValueException::new);
 
 		builder.append("   |-- max dependencies: ").append(maxDependencies).append("\n");
 
 		long maxCumulativeSizeOfDependencies = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_MAX_CUMULATIVE_SIZE_OF_DEPENDENCIES, manifest))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_MAX_CUMULATIVE_SIZE_OF_DEPENDENCIES, manifest))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_MAX_CUMULATIVE_SIZE_OF_DEPENDENCIES))
 				.asReturnedLong(MethodSignatures.GET_MAX_CUMULATIVE_SIZE_OF_DEPENDENCIES, UnexpectedValueException::new);
 
 		builder.append("   |-- max cumulative size of dependencies: ").append(maxCumulativeSizeOfDependencies).append("\n");
 
 		long maxRequestSize = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_MAX_REQUEST_SIZE, manifest))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_MAX_REQUEST_SIZE, manifest))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_MAX_REQUEST_SIZE))
 				.asReturnedLong(MethodSignatures.GET_MAX_REQUEST_SIZE, UnexpectedValueException::new);
 
 		builder.append("   |-- max request size: ").append(maxRequestSize).append("\n");
 
 		boolean allowsUnsignedFaucet = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.ALLOWS_UNSIGNED_FAUCET, manifest))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.ALLOWS_UNSIGNED_FAUCET, manifest))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.ALLOWS_UNSIGNED_FAUCET))
 				.asReturnedBoolean(MethodSignatures.ALLOWS_UNSIGNED_FAUCET, UnexpectedValueException::new);
 
 		builder.append("   |-- allows unsigned faucet: ").append(allowsUnsignedFaucet).append("\n");
 
 		boolean skipsVerification = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.SKIPS_VERIFICATION, manifest))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.SKIPS_VERIFICATION, manifest))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.SKIPS_VERIFICATION))
 				.asReturnedBoolean(MethodSignatures.SKIPS_VERIFICATION, UnexpectedValueException::new);
 
 		builder.append("   |-- skips verification: ").append(skipsVerification).append("\n");
 
 		String signature = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_SIGNATURE, manifest))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_SIGNATURE, manifest))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_SIGNATURE))
 				.asReturnedString(MethodSignatures.GET_SIGNATURE, UnexpectedValueException::new);
 
@@ -212,14 +222,14 @@ public class ManifestHelperImpl implements ManifestHelper {
 		builder.append("   |-- gamete: ").append(gamete).append("\n");
 
 		BigInteger balanceOfGamete = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.BALANCE, gamete))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.BALANCE, gamete))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.BALANCE))
 				.asReturnedBigInteger(MethodSignatures.BALANCE, UnexpectedValueException::new);
 
 		builder.append("   |  |-- balance: ").append(balanceOfGamete).append("\n");
 
 		BigInteger maxFaucet = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_MAX_FAUCET, gamete))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_MAX_FAUCET, gamete))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_MAX_FAUCET))
 				.asReturnedBigInteger(MethodSignatures.GET_MAX_FAUCET, UnexpectedValueException::new);
 
@@ -228,42 +238,42 @@ public class ManifestHelperImpl implements ManifestHelper {
 		builder.append("   |-- gas station: ").append(gasStation).append("\n");
 
 		BigInteger initialGasPrice = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_INITIAL_GAS_PRICE, gasStation))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_INITIAL_GAS_PRICE, gasStation))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_INITIAL_GAS_PRICE))
 				.asReturnedBigInteger(MethodSignatures.GET_INITIAL_GAS_PRICE, UnexpectedValueException::new);
 
 		builder.append("   |  |-- initial gas price: ").append(initialGasPrice).append("\n");
 
 		BigInteger gasPrice = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_GAS_PRICE, gasStation))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_GAS_PRICE, gasStation))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_GAS_PRICE))
 				.asReturnedBigInteger(MethodSignatures.GET_GAS_PRICE, UnexpectedValueException::new);
 
 		builder.append("   |  |-- gas price: ").append(gasPrice).append("\n");
 
 		BigInteger maxGasPerTransaction = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_MAX_GAS_PER_TRANSACTION, gasStation))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_MAX_GAS_PER_TRANSACTION, gasStation))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_MAX_GAS_PER_TRANSACTION))
 				.asReturnedBigInteger(MethodSignatures.GET_MAX_GAS_PER_TRANSACTION, UnexpectedValueException::new);
 
 		builder.append("   |  |-- max gas per transaction: ").append(maxGasPerTransaction).append("\n");
 
 		boolean ignoresGasPrice = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.IGNORES_GAS_PRICE, gasStation))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.IGNORES_GAS_PRICE, gasStation))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.IGNORES_GAS_PRICE))
 				.asReturnedBoolean(MethodSignatures.IGNORES_GAS_PRICE, UnexpectedValueException::new);
 
 		builder.append("   |  |-- ignores gas price: ").append(ignoresGasPrice).append("\n");
 
 		BigInteger targetGasAtReward = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_TARGET_GAS_AT_REWARD, gasStation))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_TARGET_GAS_AT_REWARD, gasStation))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_TARGET_GAS_AT_REWARD))
 				.asReturnedBigInteger(MethodSignatures.GET_TARGET_GAS_AT_REWARD, UnexpectedValueException::new);
 
 		builder.append("   |  |-- target gas at reward: ").append(targetGasAtReward).append("\n");
 
 		long oblivion = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_OBLIVION, gasStation))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_OBLIVION, gasStation))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_OBLIVION))
 				.asReturnedLong(MethodSignatures.GET_OBLIVION, UnexpectedValueException::new);
 
@@ -275,13 +285,13 @@ public class ManifestHelperImpl implements ManifestHelper {
 		{
 			var method = MethodSignatures.ofNonVoid(StorageTypes.SHARED_ENTITY_VIEW, "getShares", StorageTypes.STORAGE_MAP_VIEW);
 			shares = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, method, validators))
+					(manifest, _100_000, classpathOfManifest, method, validators))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(method))
 					.asReturnedReference(method, UnexpectedValueException::new);
 		}
 
 		int numOfValidators = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.STORAGE_MAP_VIEW_SIZE, shares))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.STORAGE_MAP_VIEW_SIZE, shares))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.STORAGE_MAP_VIEW_SIZE))
 				.asReturnedInt(MethodSignatures.STORAGE_MAP_VIEW_SIZE, UnexpectedValueException::new);
 
@@ -289,13 +299,13 @@ public class ManifestHelperImpl implements ManifestHelper {
 		{
 			var method = MethodSignatures.ofNonVoid(StorageTypes.SHARED_ENTITY, "getOffers", StorageTypes.STORAGE_SET_VIEW);
 			offers = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, method, validators))
+					(manifest, _100_000, classpathOfManifest, method, validators))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(method))
 					.asReturnedReference(method, UnexpectedValueException::new);
 		}
 
 		int numOfOffers = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.STORAGE_SET_VIEW_SIZE, offers))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.STORAGE_SET_VIEW_SIZE, offers))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.STORAGE_SET_VIEW_SIZE))
 				.asReturnedInt(MethodSignatures.STORAGE_SET_VIEW_SIZE, UnexpectedValueException::new);
 
@@ -303,27 +313,27 @@ public class ManifestHelperImpl implements ManifestHelper {
 
 		try {
 			buyerSurcharge = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.TENDERMINT_VALIDATORS_GET_BUYER_SURCHARGE, validators))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.TENDERMINT_VALIDATORS_GET_BUYER_SURCHARGE, validators))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.TENDERMINT_VALIDATORS_GET_BUYER_SURCHARGE))
 					.asReturnedInt(MethodSignatures.TENDERMINT_VALIDATORS_GET_BUYER_SURCHARGE, UnexpectedValueException::new);
 
 			builder.append(String.format("   |  |-- surcharge for buying validation power: %d (ie. %.6f%%)\n", buyerSurcharge, buyerSurcharge / 1_000_000.0));
 
-			int slashingForMisbehaving = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall(manifest, _100_000, takamakaCode, MethodSignatures.TENDERMINT_VALIDATORS_GET_SLASHING_FOR_MISBEHAVING, validators))
+			int slashingForMisbehaving = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall(manifest, _100_000, classpathOfManifest, MethodSignatures.TENDERMINT_VALIDATORS_GET_SLASHING_FOR_MISBEHAVING, validators))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.TENDERMINT_VALIDATORS_GET_SLASHING_FOR_MISBEHAVING))
 					.asReturnedInt(MethodSignatures.TENDERMINT_VALIDATORS_GET_SLASHING_FOR_MISBEHAVING, UnexpectedValueException::new);
 
 			builder.append(String.format("   |  |-- slashing for misbehaving validators: %d (ie. %.6f%%)\n", slashingForMisbehaving, slashingForMisbehaving / 1_000_000.0));
 
 			int slashingForNotBehaving = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.TENDERMINT_VALIDATORS_GET_SLASHING_FOR_NOT_BEHAVING, validators))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.TENDERMINT_VALIDATORS_GET_SLASHING_FOR_NOT_BEHAVING, validators))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.TENDERMINT_VALIDATORS_GET_SLASHING_FOR_NOT_BEHAVING))
 					.asReturnedInt(MethodSignatures.TENDERMINT_VALIDATORS_GET_SLASHING_FOR_NOT_BEHAVING, UnexpectedValueException::new);
 
 			builder.append(String.format("   |  |-- slashing for not behaving validators: %d (ie. %.6f%%)\n", slashingForNotBehaving, slashingForNotBehaving / 1_000_000.0));
 
 			int percentStaked = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.TENDERMINT_VALIDATORS_GET_PERCENT_STAKED, validators))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.TENDERMINT_VALIDATORS_GET_PERCENT_STAKED, validators))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.TENDERMINT_VALIDATORS_GET_PERCENT_STAKED))
 					.asReturnedInt(MethodSignatures.TENDERMINT_VALIDATORS_GET_PERCENT_STAKED, UnexpectedValueException::new);
 
@@ -340,7 +350,7 @@ public class ManifestHelperImpl implements ManifestHelper {
 		var validatorsArray = new StorageReference[numOfValidators];
 		for (int num = 0; num < numOfValidators; num++)
 			validatorsArray[num] = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.STORAGE_MAP_VIEW_SELECT, shares, StorageValues.intOf(num)))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.STORAGE_MAP_VIEW_SELECT, shares, StorageValues.intOf(num)))
 			.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.STORAGE_MAP_VIEW_SELECT))
 			.asReturnedReference(MethodSignatures.STORAGE_SET_VIEW_SELECT, UnexpectedValueException::new);
 
@@ -348,11 +358,11 @@ public class ManifestHelperImpl implements ManifestHelper {
 		NonVoidMethodSignature getSeller = MethodSignatures.ofNonVoid(StorageTypes.SHARED_ENTITY_OFFER, "getSeller", StorageTypes.PAYABLE_CONTRACT);
 		for (int num = 0; num < numOfOffers; num++) {
 			var offer = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.STORAGE_SET_VIEW_SELECT, offers, StorageValues.intOf(num)))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.STORAGE_SET_VIEW_SELECT, offers, StorageValues.intOf(num)))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.STORAGE_SET_VIEW_SELECT))
 					.asReturnedReference(MethodSignatures.STORAGE_SET_VIEW_SELECT, UnexpectedValueException::new);
 			var seller = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, getSeller, offer))
+					(manifest, _100_000, classpathOfManifest, getSeller, offer))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(getSeller))
 					.asReturnedReference(getSeller, UnexpectedValueException::new);
 
@@ -360,7 +370,7 @@ public class ManifestHelperImpl implements ManifestHelper {
 			boolean isOngoing;
 			{
 				NonVoidMethodSignature method = MethodSignatures.ofNonVoid(StorageTypes.SHARED_ENTITY_OFFER, "isOngoing", StorageTypes.BOOLEAN);
-				isOngoing = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall(manifest, _100_000, takamakaCode, method, offer))
+				isOngoing = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall(manifest, _100_000, classpathOfManifest, method, offer))
 						.orElseThrow(() -> new UnexpectedVoidMethodException(method))
 						.asReturnedBoolean(method, UnexpectedValueException::new);
 			}
@@ -375,28 +385,28 @@ public class ManifestHelperImpl implements ManifestHelper {
 			builder.append("   |  |-- validator #").append(num).append(": ").append(validator).append("\n");
 
 			String id = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.ID, validator))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.ID, validator))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.ID))
 					.asReturnedString(MethodSignatures.ID, UnexpectedValueException::new);
 
 			builder.append("   |  |  |-- id: ").append(id).append("\n");
 
 			BigInteger balanceOfValidator = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.BALANCE, validator))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.BALANCE, validator))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.BALANCE))
 					.asReturnedBigInteger(MethodSignatures.BALANCE, UnexpectedValueException::new);
 
 			builder.append("   |  |  |-- balance: ").append(balanceOfValidator).append("\n");
 
 			BigInteger stakedForValidator = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.GET_STAKE, validators, validator))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_STAKE, validators, validator))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_STAKE))
 					.asReturnedBigInteger(MethodSignatures.GET_STAKE, UnexpectedValueException::new);
 
 			builder.append("   |  |  |-- staked: ").append(stakedForValidator).append("\n");
 
 			BigInteger power = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.STORAGE_MAP_VIEW_GET, shares, validator))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.STORAGE_MAP_VIEW_GET, shares, validator))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.STORAGE_MAP_VIEW_GET))
 					.asReturnedBigInteger(MethodSignatures.STORAGE_MAP_VIEW_GET, UnexpectedValueException::new);
 
@@ -418,7 +428,7 @@ public class ManifestHelperImpl implements ManifestHelper {
 					{
 						NonVoidMethodSignature method = MethodSignatures.ofNonVoid(StorageTypes.SHARED_ENTITY_OFFER, "getSharesOnSale", StorageTypes.BIG_INTEGER);
 						powerOnSale = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-								(manifest, _100_000, takamakaCode, method, offer))
+								(manifest, _100_000, classpathOfManifest, method, offer))
 								.orElseThrow(() -> new UnexpectedVoidMethodException(method))
 								.asReturnedBigInteger(method, UnexpectedValueException::new);
 					}
@@ -427,7 +437,7 @@ public class ManifestHelperImpl implements ManifestHelper {
 					{
 						NonVoidMethodSignature getCost = MethodSignatures.ofNonVoid(StorageTypes.SHARED_ENTITY_OFFER, "getCost", StorageTypes.BIG_INTEGER);
 						cost = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-								(manifest, _100_000, takamakaCode, getCost, offer))
+								(manifest, _100_000, classpathOfManifest, getCost, offer))
 								.orElseThrow(() -> new UnexpectedVoidMethodException(getCost))
 								.asReturnedBigInteger(getCost, UnexpectedValueException::new);
 					}
@@ -437,7 +447,7 @@ public class ManifestHelperImpl implements ManifestHelper {
 					Date expiration;
 					{
 						var getExpiration = MethodSignatures.ofNonVoid(StorageTypes.SHARED_ENTITY_OFFER, "getExpiration", StorageTypes.LONG);
-						expiration = new Date(node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall(manifest, _100_000, takamakaCode, getExpiration, offer))
+						expiration = new Date(node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall(manifest, _100_000, classpathOfManifest, getExpiration, offer))
 								.orElseThrow(() -> new UnexpectedVoidMethodException(getExpiration))
 								.asReturnedLong(getExpiration, UnexpectedValueException::new));
 					}
@@ -446,7 +456,7 @@ public class ManifestHelperImpl implements ManifestHelper {
 
 					{
 						var getBuyer = MethodSignatures.ofNonVoid(StorageTypes.SHARED_ENTITY_OFFER, "getBuyer", StorageTypes.PAYABLE_CONTRACT);
-						buyer = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall(manifest, _100_000, takamakaCode, getBuyer, offer))
+						buyer = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall(manifest, _100_000, classpathOfManifest, getBuyer, offer))
 							.orElseThrow(() -> new UnexpectedVoidMethodException(getBuyer));
 					}
 
@@ -473,61 +483,61 @@ public class ManifestHelperImpl implements ManifestHelper {
 		}
 
 		BigInteger initialSupply = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_INITIAL_SUPPLY, validators))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_INITIAL_SUPPLY, validators))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_INITIAL_SUPPLY))
 				.asReturnedBigInteger(MethodSignatures.GET_INITIAL_SUPPLY, UnexpectedValueException::new);
 
 		builder.append("   |  |-- initial supply: ").append(initialSupply).append("\n");
 
 		BigInteger currentSupply = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_CURRENT_SUPPLY, validators))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_CURRENT_SUPPLY, validators))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_CURRENT_SUPPLY))
 				.asReturnedBigInteger(MethodSignatures.GET_CURRENT_SUPPLY, UnexpectedValueException::new);
 
 		builder.append("   |  |-- current supply: ").append(currentSupply).append("\n");
 
 		BigInteger finalSupply = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_FINAL_SUPPLY, validators))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_FINAL_SUPPLY, validators))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_FINAL_SUPPLY))
 				.asReturnedBigInteger(MethodSignatures.GET_FINAL_SUPPLY, UnexpectedValueException::new);
 
 		builder.append("   |  |-- final supply: ").append(finalSupply).append("\n");
 
 		BigInteger heightAtFinalSupply = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_HEIGHT_AT_FINAL_SUPPLY, validators))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_HEIGHT_AT_FINAL_SUPPLY, validators))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_HEIGHT_AT_FINAL_SUPPLY))
 				.asReturnedBigInteger(MethodSignatures.GET_HEIGHT_AT_FINAL_SUPPLY, UnexpectedValueException::new);
 
 		builder.append("   |  |-- height at final supply: ").append(heightAtFinalSupply).append("\n");
 
 		BigInteger height = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_HEIGHT, validators))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_HEIGHT, validators))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_HEIGHT))
 				.asReturnedBigInteger(MethodSignatures.GET_HEIGHT, UnexpectedValueException::new);
 
 		builder.append("   |  |-- height: ").append(height).append("\n");
 
 		BigInteger numberOfTransactions = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_NUMBER_OF_TRANSACTIONS, validators))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_NUMBER_OF_TRANSACTIONS, validators))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_NUMBER_OF_TRANSACTIONS))
 				.asReturnedBigInteger(MethodSignatures.GET_NUMBER_OF_TRANSACTIONS, UnexpectedValueException::new);
 
 		builder.append("   |  |-- number of transactions: ").append(numberOfTransactions).append("\n");
 
 		BigInteger ticketForNewPoll = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_TICKET_FOR_NEW_POLL, validators))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_TICKET_FOR_NEW_POLL, validators))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_TICKET_FOR_NEW_POLL))
 				.asReturnedBigInteger(MethodSignatures.GET_TICKET_FOR_NEW_POLL, UnexpectedValueException::new);
 
 		builder.append("   |  |-- ticket for new poll: ").append(ticketForNewPoll).append("\n");
 
 		StorageReference polls = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_POLLS, validators))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_POLLS, validators))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_POLLS))
 				.asReturnedReference(MethodSignatures.GET_POLLS, UnexpectedValueException::new);
 
 		int numOfPolls = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.STORAGE_SET_VIEW_SIZE, polls))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.STORAGE_SET_VIEW_SIZE, polls))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.STORAGE_SET_VIEW_SIZE))
 				.asReturnedInt(MethodSignatures.STORAGE_SET_VIEW_SIZE, UnexpectedValueException::new);
 
@@ -538,7 +548,7 @@ public class ManifestHelperImpl implements ManifestHelper {
 
 		for (int num = 0; num < numOfPolls; num++) {
 			var poll = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.STORAGE_SET_VIEW_SELECT, polls, StorageValues.intOf(num)))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.STORAGE_SET_VIEW_SELECT, polls, StorageValues.intOf(num)))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.STORAGE_SET_VIEW_SELECT))
 					.asReturnedReference(MethodSignatures.STORAGE_SET_VIEW_SELECT, UnexpectedValueException::new);
 
@@ -553,7 +563,7 @@ public class ManifestHelperImpl implements ManifestHelper {
 			{
 				var method = MethodSignatures.ofNonVoid(StorageTypes.POLL, "getDescription", StorageTypes.STRING);
 				description = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-						(manifest, _100_000, takamakaCode, method, poll))
+						(manifest, _100_000, classpathOfManifest, method, poll))
 						.orElseThrow(() -> new UnexpectedVoidMethodException(method))
 						.asReturnedString(method, UnexpectedValueException::new);
 			}
@@ -569,13 +579,13 @@ public class ManifestHelperImpl implements ManifestHelper {
 		{
 			var method = MethodSignatures.ofNonVoid(StorageTypes.SHARED_ENTITY_VIEW, "getShares", StorageTypes.STORAGE_MAP_VIEW);
 			shares = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, method, initialValidators))
+					(manifest, _100_000, classpathOfManifest, method, initialValidators))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(method))
 					.asReturnedReference(method, UnexpectedValueException::new);
 		}
 
 		int numOfInitialValidators = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.STORAGE_MAP_VIEW_SIZE, shares))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.STORAGE_MAP_VIEW_SIZE, shares))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.STORAGE_MAP_VIEW_SIZE))
 				.asReturnedInt(MethodSignatures.STORAGE_MAP_VIEW_SIZE, UnexpectedValueException::new);
 
@@ -586,7 +596,7 @@ public class ManifestHelperImpl implements ManifestHelper {
 
 		for (int num = 0; num < numOfInitialValidators; num++) {
 			var validator = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.STORAGE_MAP_VIEW_SELECT, shares, StorageValues.intOf(num)))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.STORAGE_MAP_VIEW_SELECT, shares, StorageValues.intOf(num)))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.STORAGE_MAP_VIEW_SELECT))
 					.asReturnedReference(MethodSignatures.STORAGE_MAP_VIEW_SELECT, UnexpectedValueException::new);
 
@@ -598,7 +608,7 @@ public class ManifestHelperImpl implements ManifestHelper {
 				builder.append("   |  |-- initial validator #").append(num).append(": ").append(validator).append("\n");
 
 			String id = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.ID, validator))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.ID, validator))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.ID))
 					.asReturnedString(MethodSignatures.ID, UnexpectedValueException::new);
 
@@ -608,7 +618,7 @@ public class ManifestHelperImpl implements ManifestHelper {
 				builder.append("   |  |  |-- id: ").append(id).append("\n");
 
 			BigInteger balanceOfValidator = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.BALANCE, validator))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.BALANCE, validator))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.BALANCE))
 					.asReturnedBigInteger(MethodSignatures.BALANCE, UnexpectedValueException::new);
 
@@ -618,7 +628,7 @@ public class ManifestHelperImpl implements ManifestHelper {
 				builder.append("   |  |  |-- balance: ").append(balanceOfValidator).append("\n");
 
 			BigInteger power = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-					(manifest, _100_000, takamakaCode, MethodSignatures.STORAGE_MAP_VIEW_GET, shares, validator))
+					(manifest, _100_000, classpathOfManifest, MethodSignatures.STORAGE_MAP_VIEW_GET, shares, validator))
 					.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.STORAGE_MAP_VIEW_GET))
 					.asReturnedBigInteger(MethodSignatures.STORAGE_MAP_VIEW_GET, UnexpectedValueException::new);
 
@@ -633,7 +643,7 @@ public class ManifestHelperImpl implements ManifestHelper {
 		builder.append("   `-- versions: ").append(versions).append("\n");
 
 		long verificationVersion = node.runInstanceMethodCallTransaction(TransactionRequests.instanceViewMethodCall
-				(manifest, _100_000, takamakaCode, MethodSignatures.GET_VERIFICATION_VERSION, versions))
+				(manifest, _100_000, classpathOfManifest, MethodSignatures.GET_VERIFICATION_VERSION, versions))
 				.orElseThrow(() -> new UnexpectedVoidMethodException(MethodSignatures.GET_VERIFICATION_VERSION))
 				.asReturnedLong(MethodSignatures.GET_VERIFICATION_VERSION, UnexpectedValueException::new);
 

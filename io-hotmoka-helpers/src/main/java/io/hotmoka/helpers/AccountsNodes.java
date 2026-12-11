@@ -74,7 +74,7 @@ public abstract class AccountsNodes {
 	 * @throws UnexpectedCodeException if the node contains unexpected runtime classes installed in store
      */
 	public static AccountsNode of(Node parent, StorageReference payer, PrivateKey privateKeyOfPayer, BigInteger... funds) throws InvalidKeyException, SignatureException, NoSuchAlgorithmException, MisbehavingNodeException, ClosedNodeException, UnexpectedCodeException, TransactionRejectedException, TransactionException, CodeExecutionException, UnknownReferenceException, TimeoutException, InterruptedException, UninitializedNodeException, UnsupportedVerificationVersionException {
-		return new AccountsNodeImpl(parent, payer, privateKeyOfPayer, Constants.EXTERNALLY_OWNED_ACCOUNTS_NAME, parent.getTakamakaCode(), funds);
+		return new AccountsNodeImpl(parent, payer, privateKeyOfPayer, Constants.EXTERNALLY_OWNED_ACCOUNTS_NAME, parent.getClassTag(payer).getJar(), funds);
 	}
 
 	/**

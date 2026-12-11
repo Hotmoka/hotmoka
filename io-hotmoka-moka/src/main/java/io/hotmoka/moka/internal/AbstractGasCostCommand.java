@@ -23,6 +23,7 @@ import java.util.concurrent.TimeoutException;
 import io.hotmoka.cli.CommandException;
 import io.hotmoka.exceptions.Objects;
 import io.hotmoka.helpers.GasHelpers;
+import io.hotmoka.helpers.api.MisbehavingNodeException;
 import io.hotmoka.helpers.api.UnexpectedCodeException;
 import io.hotmoka.moka.api.GasCost;
 import io.hotmoka.moka.api.GasCostOutput;
@@ -94,7 +95,7 @@ public abstract class AbstractGasCostCommand extends AbstractMokaRpcCommand {
 		try {
 			return GasHelpers.of(remote).getGasPrice();
 		}
-		catch (CodeExecutionException | TransactionRejectedException | TransactionException | UnexpectedCodeException e) {
+		catch (CodeExecutionException | TransactionRejectedException | TransactionException | UnexpectedCodeException | MisbehavingNodeException e) {
 			throw new CommandException("Cannot determine the current gas price!", e);
 		}
 	}

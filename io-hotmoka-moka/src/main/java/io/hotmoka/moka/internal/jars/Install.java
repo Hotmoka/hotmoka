@@ -21,11 +21,11 @@ import java.math.BigInteger;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.security.InvalidKeyException;
+import java.security.SecureRandom;
 import java.security.SignatureException;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
-import java.util.Random;
 import java.util.concurrent.TimeoutException;
 
 import io.hotmoka.cli.CommandException;
@@ -79,8 +79,8 @@ public class Install extends AbstractGasCostCommand {
 	@Option(names = "--init", description = "verify the jar as during the initialization of a node and install it in the node without a payer and without the takamakaCode dependency; this normally fails, since the node is already initialized, but specific consensus rules migt allow this operation")
 	private boolean init;
 
-	@Option(names = "--set-as-takamaka-code", description = "set the installed jar as Takamaka code of the node; this can only be used together with --init")
-	private boolean setAsTakamakaCode;
+	//@Option(names = "--set-as-takamaka-code", description = "set the installed jar as Takamaka code of the node; this can only be used together with --init")
+	//private boolean setAsTakamakaCode;
 
 	@Option(names = "--yes", description = "assume yes when asked for confirmation; this is implied if --json is used")
 	private boolean yes;
@@ -107,8 +107,8 @@ public class Install extends AbstractGasCostCommand {
 		if (payer == null)
 			throw new CommandException("The payer must be specified with --payer when --init is not used");
 		
-		if (setAsTakamakaCode)
-			throw new CommandException("The jasr can be set as Takamaka code only if --init is used");
+		//if (setAsTakamakaCode)
+			//throw new CommandException("The jar can be set as Takamaka code only if --init is used");
 
 		var passwordOfPayerAsString = new String(passwordOfPayer);
 
@@ -225,7 +225,7 @@ public class Install extends AbstractGasCostCommand {
 
 	private JarStoreInitialTransactionRequest mkRequestIfInit(byte[] bytes, TransactionReference[] dependencies) {
 		// we provide a random nonce
-		return TransactionRequests.jarStoreInitial(setAsTakamakaCode, BigInteger.valueOf(new Random().nextLong()), bytes, dependencies);
+		return TransactionRequests.jarStoreInitial(false, new BigInteger(64, new SecureRandom()), bytes, dependencies);
 	}
 
 	private BigInteger gasLimitHeuristic(byte[] bytes, SignatureAlgorithm signatureOfPayer) {
