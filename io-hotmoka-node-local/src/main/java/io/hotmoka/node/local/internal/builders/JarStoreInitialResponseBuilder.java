@@ -23,10 +23,13 @@ import java.util.logging.Logger;
 
 import io.hotmoka.crypto.HashingAlgorithms;
 import io.hotmoka.crypto.Hex;
+import io.hotmoka.crypto.api.Hasher;
 import io.hotmoka.instrumentation.InstrumentedJars;
 import io.hotmoka.node.TransactionResponses;
 import io.hotmoka.node.api.TransactionRejectedException;
+import io.hotmoka.node.api.UnknownReferenceException;
 import io.hotmoka.node.api.requests.JarStoreInitialTransactionRequest;
+import io.hotmoka.node.api.requests.TransactionRequest;
 import io.hotmoka.node.api.responses.JarStoreInitialTransactionResponse;
 import io.hotmoka.node.api.transactions.TransactionReference;
 import io.hotmoka.node.local.AbstractInitialResponseBuilder;
@@ -85,13 +88,12 @@ public class JarStoreInitialResponseBuilder extends AbstractInitialResponseBuild
 
 			protected void checkIfInitialTransactionIsAllowed() throws TransactionRejectedException {
 				// the maresia network allows to switch the takamakaCode from version 1.8.1 to version 1.9.0
+				// TODO: activate eventually
 				//if (specialCasesIfMaresia())
-					// it is allowed
-					//return; // TODO: activate eventually
+					//return; // it is allowed
 
-				//if (specialCasesIfOctopus())
-					// it is allowed
-					//return;
+				if (specialCasesIfOctopus())
+					return; // it is allowed
 
 				super.checkIfInitialTransactionIsAllowed();
 			};
@@ -135,30 +137,49 @@ public class JarStoreInitialResponseBuilder extends AbstractInitialResponseBuild
 	 * Checks if the initial operation is allowed for the Octopus network, even after
 	 * the node has been initialized.
 	 */
-	@SuppressWarnings("unused")
-	private boolean specialCasesIfOctopus() {
+	private boolean specialCasesIfOctopus() { // TODO: remove at the end
 		var config = environment.getConfig();
 		var genesisTime = config.getGenesisTime();
 		LOGGER.info("checking special cases for " + config.getChainId() + " 1: " + genesisTime + " 2: " + environment.getTakamakaCode());
 
-		try { // TODO: remove at the end
-			if ("octopus".equals(config.getChainId()) &&
-					// the creation time of octopus
-					"2026-12-10T17:30:48.190519420".equals(genesisTime.toString()) &&
-					// no dependencies
-					request.getDependencies().count() == 0L &&
-					// takamakaCode must have been installed already
-					environment.getTakamakaCode().isPresent() &&
-					// takamakaCode must be that of Takamaka 1.8.1
-					"68e90e2868751a3f22fd5fad3ceef377b91b3e52fdd30705f57505e22902ce40".equals(environment.getTakamakaCode().get().toString()) &&
-					// the new jar is that of Takamaka 1.9.0
-					"d793c85001a3ca1c907bf7cf6a663aba2ba86a7ce19d083e1e81972e718bfe04".equals(Hex.toHexString(HashingAlgorithms.sha256().getHasher(Function.identity()).hash(request.getJar())))) {
-				LOGGER.warning("the special case for the transition of octopus to takamaka v1.9.0 is met");
-				return true;
+		if ("octopus".equals(config.getChainId()) &&
+				// the creation time of octopus
+				"2026-12-10T17:30:48.190519420".equals(genesisTime.toString()) &&
+				// no dependencies
+				request.getDependencies().count() == 0L &&
+				// takamakaCode must have been installed already
+				environment.getTakamakaCode().isPresent()) {
+
+			TransactionRequest<?> requestThatInstalledTakamakaCode;
+
+			try {
+				requestThatInstalledTakamakaCode = environment.getRequest(environment.getTakamakaCode().get());
 			}
-		}
-		catch (NoSuchAlgorithmException e) {
-			throw new LocalNodeException(e);
+			catch (UnknownReferenceException e) {
+				throw new LocalNodeException(e);
+			}
+
+			if (requestThatInstalledTakamakaCode instanceof JarStoreInitialTransactionRequest jsitr) {
+				Hasher<byte[]> hasher;
+
+				try {
+					hasher = HashingAlgorithms.sha256().getHasher(Function.identity());
+				}
+				catch (NoSuchAlgorithmException e) {
+					throw new LocalNodeException(e);
+				}
+
+				if (// the old jar for takamakaCode is that of Takamaka 1.8.1
+						"d793c85001a3ca1c907bf7cf6a663aba2ba86a7ce19d083e1e81972e718bfe04".equals(Hex.toHexString(hasher.hash(jsitr.getJar()))) &&
+						// the new jar is that of Takamaka 1.9.0
+						"d793c85001a3ca1c907bf7cf6a663aba2ba86a7ce19d083e1e81972e718bfe04".equals(Hex.toHexString(hasher.hash(request.getJar())))) {
+
+					LOGGER.warning("the special case for the transition of octopus to takamaka v1.9.0 is met");
+					return true;
+				}
+			}
+			else
+				throw new LocalNodeException("The takamakaCode jar has been installed with an unexpected request of class " + requestThatInstalledTakamakaCode.getClass().getName());
 		}
 
 		return false;

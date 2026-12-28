@@ -167,7 +167,7 @@ public abstract class AbstractStoreTransformationImpl<N extends AbstractLocalNod
 		push(reference, request, response);
 		responseCreation.replaceReverifiedResponses();
 		takeNoteForNextReward(request, response);
-		updateCaches(response, responseCreation.getClassLoader());
+		updateCaches(request, response, responseCreation.getClassLoader());
 
 		LOGGER.info(referenceAsString + ": delivering success");
 
@@ -300,11 +300,12 @@ public abstract class AbstractStoreTransformationImpl<N extends AbstractLocalNod
 	/**
 	 * Updates the caches, if needed, after the addition of the given response into store.
 	 * 
+	 * @param request the request of the transaction added to the store
 	 * @param response the response added to the store
 	 * @param classLoader the class loader of the transaction that computed {@code response}
 	 * @throws InterruptedException if the current thread is interrupted before completing the operation
 	 */
-	protected void updateCaches(TransactionResponse response, TakamakaClassLoader classLoader) throws InterruptedException {
+	protected void updateCaches(TransactionRequest<?> request, TransactionResponse response, TakamakaClassLoader classLoader) throws InterruptedException {
 		if (manifestMightHaveChanged(response)) {
 			StorageReference manifest = getManifest().orElseThrow(() -> new LocalNodeException("The manifest has just been set, so it should have been found"));
 			cache = cache.setValidators(extractValidators(manifest));
@@ -313,6 +314,13 @@ public abstract class AbstractStoreTransformationImpl<N extends AbstractLocalNod
 			LOGGER.info("the gas station cache has been updated since it might have changed");
 			cache = cache.setVersions(extractVersions(manifest));
 			LOGGER.info("the versions manager cache has been updated since it might have changed");
+			cache = cache.invalidateClassLoaders();
+			LOGGER.info("the class loaders cache has been reset");
+		}
+
+		if (jarForTakamakaCodeMightHaveBeenReplaced(request)) {
+			cache = cache.invalidateClassLoaders();
+			LOGGER.info("the class loaders cache has been reset");
 		}
 
 		if (consensusParametersMightHaveChanged(response, classLoader)) {
@@ -446,14 +454,17 @@ public abstract class AbstractStoreTransformationImpl<N extends AbstractLocalNod
 	 * Mark the node as initialized. This happens for initialization requests.
 	 * 
 	 * @param reference the reference of the request
+	 * @param response the response of the transaction that initialized the manifest
 	 * @param manifest the manifest to put in the node
 	 */
-	private void setManifest(TransactionReference reference, StorageReference manifest) {
+	private void setManifest(TransactionReference reference, InitializationTransactionResponse response, StorageReference manifest) {
 		this.deltaManifest = manifest;
 		LOGGER.info(reference + ": " + manifest + " set as manifest");
 
 		try {
-			setTakamakaCode(reference, getClassTag(manifest).getJar());
+			setTakamakaCode(getClassTag(manifest).getJar(), response);
+			//this.deltaTakamakaCode = getClassTag(manifest).getJar();
+			//LOGGER.info(reference + ": " + deltaTakamakaCode + " set as takamakaCode");
 		}
 		catch (UnknownReferenceException e) {
 			throw new LocalNodeException("The manifest has been set but it cannot be found in store");
@@ -464,15 +475,25 @@ public abstract class AbstractStoreTransformationImpl<N extends AbstractLocalNod
 	 * Sets the takamaka code reference of the node.
 	 * 
 	 * @param reference the reference of the request
-	 * @param takamakaCode the reference to set
+	 * @param response the response of the request
 	 */
-	private void setTakamakaCode(TransactionReference reference, TransactionReference takamakaCode) {
+	private void setTakamakaCode(TransactionReference reference, TransactionResponse response) {
 		var maybeOldTakamakaCode = getTakamakaCode();
-		this.deltaTakamakaCode = takamakaCode;
-		if (maybeOldTakamakaCode.isEmpty())
-			LOGGER.info(reference + ": " + deltaTakamakaCode + " set as takamakaCode");
-		else
-			LOGGER.info(reference + ": " + deltaTakamakaCode + " set as takamakaCode, replacing previous " + maybeOldTakamakaCode.get());
+
+		if (maybeOldTakamakaCode.isEmpty()) {
+			this.deltaTakamakaCode = reference;
+			LOGGER.info(reference + ": " + reference + " set as takamakaCode");
+		}
+		else {
+			try {
+				replaceResponse(maybeOldTakamakaCode.get(), response);
+			}
+			catch (UnknownReferenceException e) {
+				throw new LocalNodeException("Cannot find the old Takamaka code to replace", e);
+			}
+
+			LOGGER.info(reference + ": updated takamakaCode at " + maybeOldTakamakaCode.get());
+		}
 	}
 
 	/*
@@ -569,6 +590,10 @@ public abstract class AbstractStoreTransformationImpl<N extends AbstractLocalNod
 		return response instanceof InitializationTransactionResponse;
 	}
 
+	private boolean jarForTakamakaCodeMightHaveBeenReplaced(TransactionRequest<?> request) {
+		return request instanceof JarStoreInitialTransactionRequest jsitr && jsitr.jarShouldBeSetAsTakamakaCode();
+	}
+
 	/**
 	 * Takes note that a new transaction has been delivered. This transaction is not a {@code @@View} transaction.
 	 * 
@@ -614,18 +639,17 @@ public abstract class AbstractStoreTransformationImpl<N extends AbstractLocalNod
 			if (request instanceof JarStoreInitialTransactionRequest jsitr) {
 				setTransaction(reference, request, response);
 
-				if (jsitr.jarShouldBeSetAsTakamakaCode()) // TODO: disabled
-					// the same jar store transaction is the reference of the installed jar
-					{} //setTakamakaCode(reference, reference);
+				if (jsitr.jarShouldBeSetAsTakamakaCode())
+					setTakamakaCode(reference, response);
 			}
 			else
 				throw new LocalNodeException("Trying to install an initial jar with a request of class " + request.getClass().getSimpleName());
 		}
-		else if (response instanceof InitializationTransactionResponse) {
+		else if (response instanceof InitializationTransactionResponse itResponce) {
 			if (request instanceof InitializationTransactionRequest itr) {
 				setTransaction(reference, request, response);
 				StorageReference manifest = itr.getManifest();
-				setManifest(reference, manifest);
+				setManifest(reference, itResponce, manifest);
 				LOGGER.info(reference + ": the node has been initialized");
 			}
 			else

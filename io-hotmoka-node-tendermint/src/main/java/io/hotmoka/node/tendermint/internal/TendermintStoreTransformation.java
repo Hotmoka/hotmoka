@@ -28,6 +28,7 @@ import io.hotmoka.node.api.TransactionException;
 import io.hotmoka.node.api.TransactionRejectedException;
 import io.hotmoka.node.api.UnknownReferenceException;
 import io.hotmoka.node.api.nodes.ConsensusConfig;
+import io.hotmoka.node.api.requests.TransactionRequest;
 import io.hotmoka.node.api.responses.InitializationTransactionResponse;
 import io.hotmoka.node.api.responses.MethodCallTransactionExceptionResponse;
 import io.hotmoka.node.api.responses.MethodCallTransactionFailedResponse;
@@ -79,8 +80,8 @@ public class TendermintStoreTransformation extends AbstractTrieBasedStoreTransfo
 	}
 
 	@Override
-	protected void updateCaches(TransactionResponse response, TakamakaClassLoader classLoader) throws InterruptedException {
-		super.updateCaches(response, classLoader);
+	protected void updateCaches(TransactionRequest<?> request, TransactionResponse response, TakamakaClassLoader classLoader) throws InterruptedException {
+		super.updateCaches(request, response, classLoader);
 	
 		if (validatorsMightHaveChanged(response, classLoader)) {
 			recomputeValidators();
