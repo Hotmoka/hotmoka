@@ -62,7 +62,7 @@ import picocli.CommandLine.Parameters;
 @Command(name = "show", header = "Show information about an account.", showDefaultValues = true)
 public class Show extends AbstractMokaRpcCommand {
 
-	@Parameters(index = "0", description = "the storage account of the account or its Base58-encoded public key (if the account is in the accounts ledger)", converter = StorageReferenceOrBase58KeyOptionConverter.class)
+	@Parameters(index = "0", description = "the storage reference of the account or its Base58-encoded public key (if the account is in the accounts ledger)", converter = StorageReferenceOrBase58KeyOptionConverter.class)
     private StorageReferenceOrBase58Key account;
 
 	@Override

@@ -346,11 +346,12 @@ public abstract class AbstractStoreTransformationImpl<N extends AbstractLocalNod
 	 * Writes in this transformation the given response for the given transaction reference, that already exists in store.
 	 * 
 	 * @param reference the reference of the transaction
+	 * @param request the request of the transaction
 	 * @param response the response of the transaction
 	 * @throws UnknownReferenceException if {@code reference} is unknown
 	 */
-	protected final void replaceResponse(TransactionReference reference, TransactionResponse response) throws UnknownReferenceException {
-		deltaTransactions.put(reference, Transactions.of(getRequest(reference), response));
+	protected final void replaceResponse(TransactionReference reference, TransactionRequest<?> request, TransactionResponse response) throws UnknownReferenceException {
+		deltaTransactions.put(reference, Transactions.of(request, response));
 	}
 
 	/**
@@ -454,17 +455,15 @@ public abstract class AbstractStoreTransformationImpl<N extends AbstractLocalNod
 	 * Mark the node as initialized. This happens for initialization requests.
 	 * 
 	 * @param reference the reference of the request
+	 * @param request the request of the transaction that installed the manifest
 	 * @param response the response of the transaction that initialized the manifest
-	 * @param manifest the manifest to put in the node
 	 */
-	private void setManifest(TransactionReference reference, InitializationTransactionResponse response, StorageReference manifest) {
-		this.deltaManifest = manifest;
-		LOGGER.info(reference + ": " + manifest + " set as manifest");
+	private void setManifest(TransactionReference reference, InitializationTransactionRequest request, InitializationTransactionResponse response) {
+		this.deltaManifest = request.getManifest();
+		LOGGER.info(reference + ": " + deltaManifest + " set as manifest");
 
 		try {
-			setTakamakaCode(getClassTag(manifest).getJar(), response);
-			//this.deltaTakamakaCode = getClassTag(manifest).getJar();
-			//LOGGER.info(reference + ": " + deltaTakamakaCode + " set as takamakaCode");
+			setTakamakaCode(getClassTag(deltaManifest).getJar(), request, response);
 		}
 		catch (UnknownReferenceException e) {
 			throw new LocalNodeException("The manifest has been set but it cannot be found in store");
@@ -475,9 +474,10 @@ public abstract class AbstractStoreTransformationImpl<N extends AbstractLocalNod
 	 * Sets the takamaka code reference of the node.
 	 * 
 	 * @param reference the reference of the request
+	 * @param request the request
 	 * @param response the response of the request
 	 */
-	private void setTakamakaCode(TransactionReference reference, TransactionResponse response) {
+	private void setTakamakaCode(TransactionReference reference, TransactionRequest<?> request, TransactionResponse response) {
 		var maybeOldTakamakaCode = getTakamakaCode();
 
 		if (maybeOldTakamakaCode.isEmpty()) {
@@ -486,13 +486,14 @@ public abstract class AbstractStoreTransformationImpl<N extends AbstractLocalNod
 		}
 		else {
 			try {
-				replaceResponse(maybeOldTakamakaCode.get(), response);
+				// the reference of takamakaCode remains unchanged, but its request/response pair gets updated
+				replaceResponse(maybeOldTakamakaCode.get(), request, response);
 			}
 			catch (UnknownReferenceException e) {
 				throw new LocalNodeException("Cannot find the old Takamaka code to replace", e);
 			}
 
-			LOGGER.info(reference + ": updated takamakaCode at " + maybeOldTakamakaCode.get());
+			LOGGER.info(reference + ": updated the jar bound to takamakaCode");
 		}
 	}
 
@@ -640,7 +641,7 @@ public abstract class AbstractStoreTransformationImpl<N extends AbstractLocalNod
 				setTransaction(reference, request, response);
 
 				if (jsitr.jarShouldBeSetAsTakamakaCode())
-					setTakamakaCode(reference, response);
+					setTakamakaCode(reference, request, response);
 			}
 			else
 				throw new LocalNodeException("Trying to install an initial jar with a request of class " + request.getClass().getSimpleName());
@@ -648,8 +649,7 @@ public abstract class AbstractStoreTransformationImpl<N extends AbstractLocalNod
 		else if (response instanceof InitializationTransactionResponse itResponce) {
 			if (request instanceof InitializationTransactionRequest itr) {
 				setTransaction(reference, request, response);
-				StorageReference manifest = itr.getManifest();
-				setManifest(reference, itResponce, manifest);
+				setManifest(reference, itr, itResponce);
 				LOGGER.info(reference + ": the node has been initialized");
 			}
 			else

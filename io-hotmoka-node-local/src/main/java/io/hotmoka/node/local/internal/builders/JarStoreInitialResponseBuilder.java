@@ -144,7 +144,7 @@ public class JarStoreInitialResponseBuilder extends AbstractInitialResponseBuild
 
 		if ("octopus".equals(config.getChainId()) &&
 				// the creation time of octopus
-				"2026-12-10T17:30:48.190519420".equals(genesisTime.toString()) &&
+				"2026-12-28T17:05:55.490029793".equals(genesisTime.toString()) &&
 				// no dependencies
 				request.getDependencies().count() == 0L &&
 				// takamakaCode must have been installed already
@@ -169,10 +169,13 @@ public class JarStoreInitialResponseBuilder extends AbstractInitialResponseBuild
 					throw new LocalNodeException(e);
 				}
 
+				LOGGER.warning("hash of previous takamakaCode: " + Hex.toHexString(hasher.hash(jsitr.getJar())));
+				LOGGER.warning("hash of new takamakaCode:      " + Hex.toHexString(hasher.hash(request.getJar())));
+
 				if (// the old jar for takamakaCode is that of Takamaka 1.8.1
-						"d793c85001a3ca1c907bf7cf6a663aba2ba86a7ce19d083e1e81972e718bfe04".equals(Hex.toHexString(hasher.hash(jsitr.getJar()))) &&
+						"fe4f23a703ab0be8619090a16b038f9df604c02a81f8a7b1e200db0277f5ed6e".equals(Hex.toHexString(hasher.hash(jsitr.getJar()))) &&
 						// the new jar is that of Takamaka 1.9.0
-						"d793c85001a3ca1c907bf7cf6a663aba2ba86a7ce19d083e1e81972e718bfe04".equals(Hex.toHexString(hasher.hash(request.getJar())))) {
+						"5ba403fbbb94ee37c27ae34a6e3915f85f3e685a859aec112f942c0128eb0227".equals(Hex.toHexString(hasher.hash(request.getJar())))) {
 
 					LOGGER.warning("the special case for the transition of octopus to takamaka v1.9.0 is met");
 					return true;

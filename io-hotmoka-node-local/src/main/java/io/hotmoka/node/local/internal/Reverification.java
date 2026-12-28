@@ -114,8 +114,8 @@ public class Reverification {
 				var reference = entry.getKey();
 
 				try {
-					environment.getRequest(reference);
-					ast.replaceResponse(reference, entry.getValue());
+					var request = environment.getRequest(reference);
+					ast.replaceResponse(reference, request, entry.getValue());
 				}
 				catch (UnknownReferenceException e) {
 					throw new LocalNodeException(e); // the response for this transaction has been reverified but it disappeared! The store looks corrupted

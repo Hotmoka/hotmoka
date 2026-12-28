@@ -512,8 +512,9 @@ public abstract class ExecutionEnvironment {
 	/**
 	 * Yields the classpath of the given object.
 	 * 
-	 * @param E the exception thrown if {@code object} cannot be found in store
+	 * @param <E> the exception thrown if {@code object} cannot be found in store
 	 * @param object the object
+	 * @param ifMissing the generator of the exception thrown if <code>object</code> is not in store
 	 * @return the class path
 	 * @throws E if {@code object} cannot be found in store
 	 */
